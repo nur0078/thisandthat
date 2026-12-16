@@ -1,508 +1,254 @@
-
 \documentclass[11pt]{article}
-
 \usepackage[margin=1in]{geometry}
-
 \usepackage{amsmath,amssymb,amsthm,mathtools}
-
 \usepackage{booktabs}
-
 \usepackage{hyperref}
-
 \usepackage{microtype}
-
 \usepackage{xcolor}
 
-
-
 \newtheorem{theorem}{Theorem}
-
 \newtheorem{lemma}{Lemma}
-
 \newtheorem{corollary}{Corollary}
-
 \newtheorem{assumption}{Assumption}
-
 \newtheorem{remark}{Remark}
 
-
-
 \DeclareMathOperator{\Var}{Var}
-
 \DeclareMathOperator{\Cov}{Cov}
-
 \DeclareMathOperator{\curl}{curl}
-
 \DeclareMathOperator{\divg}{div}
-
 \DeclareMathOperator{\dist}{dist}
-
 \DeclareMathOperator{\Tr}{tr}
-
 \DeclareMathOperator{\id}{id}
-
-
 
 \title{\textbf{The Boundary Wall of Passive JEPAs:\\Neumann Collapse, Helmholtz--Curl Obstruction, and Action-Isometric Rigidity}}
 
-
-
 \author{
-
   Anonymous Authors\\
-
   \textit{Preprint -- Lean 4 Formalization and Code Included}
-
 }
-
 \date{December 2026}
 
-
-
 \begin{document}
-
 \maketitle
 
-
-
 \begin{abstract}
-
 Joint-Embedding Predictive Architectures (JEPAs) learn latent world models without pixel reconstruction by combining temporal alignment with a distributional anti-collapse regularizer. Recent identifiability theory proves that Gaussian-regularized JEPAs (LeJEPA) linearly recover latent coordinates up to rotation if and only if the world is Gaussian, while follow-up work extends linear recovery to smooth, boundaryless Riemannian manifolds (spheres and Clifford tori). This raises a natural conjecture: can matching the \emph{exact} non-Gaussian target distribution of a physical world guarantee linear identifiability? We prove that the answer is \textbf{no} the moment a physical environment contains hard contact boundaries (walls, joint limits, obstacles, or colliding bodies). First, we establish the \textbf{Neumann Boundary Wall} (Theorem~\ref{thm:neumann}): under whitened passive alignment on a bounded reflecting domain, linear coordinates are strictly suboptimal even when the interior density is an exact truncated Gaussian, and optimal encoders collapse spatial sensitivity to zero at contact walls. Second, we prove the \textbf{Helmholtz--Curl Obstruction} (Theorem~\ref{thm:curl}): even under \emph{exact oracle distribution matching} ($h_\# p = p$), the true identity representation is not even a stationary point whenever $\curl(T_t\id) \not\equiv 0$, and we construct an explicit smooth area-preserving diffeomorphism on the two-particle contact triangle that strictly beats the identity map (verified to $10^{-16}$ measure-preservation precision). Third, we introduce \textbf{Action-Isometric JEPA (AI-JEPA)}, which eliminates global marginal regularizers altogether and anchors latent geometry locally via orthogonal action responses under a contact-robust Huber loss. Using the 6-step Koszul identity (Theorem~\ref{thm:koszul}), we prove global unit-scale rigid isometry $h(z, u) = Qz + b$ ($Q \in O(d)$) on arbitrary connected convex or non-convex contact domains with state-dependent egocentric rotations $R(z) \in O(d)$ and complete rejection of independent observation nuisance. Finally, chaining centered action excitation with Friesecke--James--M\"uller geometric rigidity yields an explicit finite-step stability bound (Theorem~\ref{thm:fjm}). All core algebraic and geometric proofs are formalized in Lean~4, and multi-seed nonlinear experiments on colliding-particle and non-convex obstacle worlds confirm every theoretical prediction.
-
 \end{abstract}
 
-
-
 \section{Introduction}
-
 Self-supervised world models aim to recover a compact, manipulable coordinate system of physical reality directly from high-dimensional observations without wasting capacity on pixel reconstruction. Joint-Embedding Predictive Architectures (JEPAs) pursue this by aligning representations across temporally adjacent views while preventing representation collapse. Following the empirical simplicity of LeJEPA---which replaced heuristic stop-gradients and exponential moving averages with explicit Sketched Isotropic Gaussian Regularization (SIGReg)---and end-to-end pixel planners such as LeWorldModel, the field achieved a theoretical milestone: Klindt, LeCun, and Balestriero proved (and verified in Lean~4) that LeJEPA recovers latent coordinates up to an orthogonal rotation if and only if the underlying world is Gaussian with stationary Ornstein--Uhlenbeck transitions.
-
-
 
 Subsequent late-2026 theory rapidly mapped the neighborhood of this Gaussian boundary. Nicollier et al.\ proved that Gaussian uniqueness fails on smooth, \emph{boundaryless} Riemannian manifolds such as spheres and Clifford tori, where matching the manifold's uniform distribution recovers orthogonal coordinates. Concurrently, independent works exposed acute failure modes: soft Gaussian regularization actively smuggles independent observation nuisance into global optima on discrete scenes, anisotropic planning benefits from dropping isotropic marginal priors, forward prediction can discard unstable dynamical modes, and single-frame targets suffer a velocity blind spot.
 
-
-
 Yet one foundational physical regime remains untouched by all existing JEPA identifiability theorems: \textbf{bounded contact domains with walls, corners, obstacles, and non-penetration constraints}. Real physical environments are neither unbounded Gaussians nor boundaryless spheres. A robot arm hits joint limits; a sliding puck stops at a wall; two rigid bodies satisfy $z_1 \le z_2$; a navigating agent moves inside a non-convex room with obstacles. In this paper, we ask: \emph{Does passive distribution-matched JEPA survive physical contact boundaries, and if not, what minimal principle restores global rigid identifiability?}
 
-
-
 \paragraph{Contributions.}
-
 \begin{enumerate}
-
   \item \textbf{The Neumann Boundary Wall (Theorem~\ref{thm:neumann}).} On any bounded reflecting domain $[-L, L]$, whitened passive alignment is strictly minimized by the first Neumann eigenfunction $\phi_1$, which forces zero boundary sensitivity $\phi_1'(\pm L) = 0$ and strictly beats the true linear coordinate even when the interior density is an exact truncated Gaussian.
-
   \item \textbf{The Helmholtz--Curl Obstruction (Theorem~\ref{thm:curl}).} Even when an oracle enforces \emph{exact} non-Gaussian pushforward distribution matching $h_\# p = p$, the true world $h = \id$ fails to be a stationary point whenever $\curl(T_t \id) \not\equiv 0$. On the two-particle contact triangle $\Omega_\triangle = \{-1 \le z_1 \le z_2 \le 1\}$, we construct an explicit smooth volume-preserving diffeomorphism that strictly lowers alignment loss while preserving $p$ to machine precision.
-
   \item \textbf{Action-Isometric JEPA \& Koszul Rigidity (Theorem~\ref{thm:koszul}).} Deleting all global marginal regularizers and minimizing a Huber-robust local velocity loss with an orthogonal action frame $B(h) \in O(d)$ recovers exact unit-scale global rigid isometry $h(z, u) = Qz + b$ ($Q \in O(d)$) on arbitrary connected convex or non-convex contact domains, under unknown state-dependent egocentric rotations $R(z) \in O(d)$ and arbitrary independent observation nuisance $u$.
-
   \item \textbf{Finite-Step Stability via Friesecke--James--M\"uller Rigidity (Theorem~\ref{thm:fjm}).} Combining centered action excitation with the Friesecke--James--M\"uller geometric rigidity inequality and the Poincar\'e--Wirtinger inequality gives an explicit $L^2$ stability guarantee under finite step size $\delta$ and imperfect prediction, verified empirically across training.
-
 \end{enumerate}
 
-
-
 \section{Problem Setup: Bounded Contact Worlds}
-
 Let $\Omega \subset \mathbb{R}^d$ be a connected, bounded Lipschitz domain with piecewise-smooth contact boundary $\partial\Omega$, and let $U := \operatorname{int}(\Omega)$ denote its connected interior. Observations are generated by a $C^2$ injective rendering $x_t = g(z_t, u_t)$, where $z_t \in \Omega$ is the physical state and $u_t \in \mathcal{U}$ is i.i.d.\ observation nuisance independent of state transitions. For any encoder $f : \mathcal{X} \to \mathbb{R}^d$, define the composed map $h(z, u) := (f \circ g)(z, u)$.
 
-
-
 For passive reflected Langevin dynamics on $\Omega$ with smooth potential $V$ and invariant density $p(z) \propto e^{-V(z)}$, the Markov semigroup is $T_t = e^{t \mathcal{D}_p}$, where the drift-Laplacian $\mathcal{D}_p u = \Delta u - \nabla V \cdot \nabla u$ acts on the homogeneous Neumann domain $\operatorname{Dom}(\mathcal{D}_p) = \{u \in H^2(\Omega) : \partial_n u|_{\partial\Omega} = 0\}$. The passive JEPA alignment loss at lag $t > 0$ is
-
 \begin{equation}
-
   \mathcal{L}_t(h) := \mathbb{E}\!\left[\|h(Z_t) - h(Z_0)\|_2^2\right] = 2\,\mathbb{E}_p[\|h\|_2^2] - 2\,\langle h, T_t h \rangle_{L^2(p)}.
-
 \end{equation}
-
-
 
 \section{Impossibility Results for Passive Contact JEPAs}
 
-
-
 \begin{theorem}[The Neumann Boundary Wall]\label{thm:neumann}
-
 Let $\Omega = [-L, L] \subset \mathbb{R}$ ($0 < L < \infty$) carry a reflected Langevin diffusion with smooth potential $V$ (including Reflected Brownian Motion $V \equiv 0$ and Truncated-Gaussian Reflected OU $V(z) = z^2/2$). Let $\tilde{z}(z) := (z - \mathbb{E}_p[z])/\sqrt{\Var_p(z)}$ be the whitened linear coordinate, and let $\mathcal{E}_p(u) := \int_{-L}^L (u'(z))^2 p(z)\,dz$ be the Dirichlet energy. Then:
-
 \begin{enumerate}
-
   \item The first nonzero Neumann eigenvalue $\lambda_1$ of $-\mathcal{D}_p$ obeys the strict energy gap $\lambda_1 < \mathcal{E}_p(\tilde{z}) = 1/\Var_p(z)$.
-
   \item For every $t > 0$, $\mathcal{L}_t(\phi_1) = 2(1 - e^{-\lambda_1 t}) < \mathcal{L}_t(\tilde{z})$, so $\pm\tilde{z}$ never minimizes whitened passive alignment.
-
   \item Every minimizer $\phi_1$ satisfies $\phi_1'(-L) = \phi_1'(L) = 0$, crushing spatial sensitivity to zero at contact walls.
-
 \end{enumerate}
-
 \end{theorem}
 
-
-
 \begin{proof}
-
 On bounded $[-L, L]$, $-\mathcal{D}_p$ with homogeneous Neumann boundary conditions is self-adjoint in $L^2(p)$ with compact resolvent and discrete spectrum $0 = \lambda_0 < \lambda_1 \le \lambda_2 \le \cdots$ with orthonormal eigenbasis $\{\phi_m\}_{m \ge 0}$ ($\phi_0 \equiv 1$). By Rayleigh--Ritz, $\lambda_1 = \inf\{\mathcal{E}_p(u) : u \in H^1([-L, L]),\, \mathbb{E}_p[u]=0,\, \mathbb{E}_p[u^2]=1\}$, and every minimizer satisfies the natural boundary condition $u'(\pm L) = 0$. Because $\tilde{z}'(\pm L) = 1/\sqrt{\Var_p(z)} \neq 0$, $\tilde{z}$ cannot lie in the $\lambda_1$-eigenspace. Writing $\tilde{z} = \sum_{m \ge 1} c_m \phi_m$ with $\sum_{m \ge 1} c_m^2 = 1$, we have $\sum_{m \ge 2} c_m^2 > 0$. Therefore $\mathcal{E}_p(\tilde{z}) = 1/\Var_p(z) = \sum_{m \ge 1} c_m^2 \lambda_m > \lambda_1$, and for all $t > 0$, $\langle \tilde{z}, T_t \tilde{z} \rangle_{L^2(p)} = \sum_{m \ge 1} c_m^2 e^{-\lambda_m t} < e^{-\lambda_1 t} = \langle \phi_1, T_t \phi_1 \rangle_{L^2(p)}$. Thus $\mathcal{L}_t(\phi_1) < \mathcal{L}_t(\tilde{z})$ strictly.
-
 \end{proof}
-
-
 
 One might hope that replacing covariance whitening with \emph{exact} non-Gaussian distribution matching ($h_\# p = p$) restores linear identifiability. Theorem~\ref{thm:curl} proves this is false in dimension $d \ge 2$.
 
-
-
 \begin{theorem}[The Helmholtz--Curl Obstruction]\label{thm:curl}
-
 Let $\Omega \subset \mathbb{R}^2$ be a bounded piecewise-smooth domain with uniform stationary measure $p = \operatorname{Unif}(\Omega)$ and self-adjoint reflected heat semigroup $T_t$. Define $F(z) := (T_t \id)(z) = \mathbb{E}[Z_t \mid Z_0 = z]$.
-
 \begin{enumerate}
-
   \item \textbf{(Necessary Stationarity Condition)} If $h = \id$ is a stationary point of $\min_{h:\Omega\to\Omega,\, h_\# p = p} \mathcal{L}_t(h)$ under smooth area-preserving diffeomorphisms, then $\curl(T_t \id)(z) := \partial_1 F_2(z) - \partial_2 F_1(z) = 0$ for all $z \in \operatorname{int}(\Omega)$.
-
   \item \textbf{(Contact Triangle Counterexample)} On the two-particle non-penetration domain $\Omega_\triangle := \{(z_1, z_2) \in [-1, 1]^2 : z_1 \le z_2\}$ under elastic contact reflection, $\curl(T_t \id) \not\equiv 0$ for every $t > 0$. Consequently, there exists an explicit smooth measure-preserving diffeomorphism $h_\varepsilon : \Omega_\triangle \to \Omega_\triangle$ ($(h_\varepsilon)_\# p = p$) with $\mathcal{L}_t(h_\varepsilon) < \mathcal{L}_t(\id)$.
-
 \end{enumerate}
-
 \end{theorem}
 
-
-
 \begin{proof}
-
 For any $h_\# p = p$, $\mathbb{E}_p[\|h\|_2^2]$ is constant, so minimizing $\mathcal{L}_t(h)$ maximizes $J(h) := \langle h, T_t h \rangle_{L^2(p)}$. Let $\psi \in C^2(\bar\Omega)$ satisfy $\psi|_{\partial\Omega} = 0$ and $\nabla\psi|_{\partial\Omega} = 0$, and set $v := \nabla^\perp \psi = (\partial_2\psi, -\partial_1\psi)$. Then $\divg v \equiv 0$ in $\Omega$ and $v|_{\partial\Omega} \equiv 0$. By Liouville's theorem, the flow $h_\varepsilon := \Phi_\varepsilon^v$ of $\partial_\varepsilon \Phi_\varepsilon^v = v \circ \Phi_\varepsilon^v$ maps $\Omega$ onto $\Omega$ with $\det(D\Phi_\varepsilon^v) \equiv 1$, preserving $p$ exactly. By self-adjointness of $T_t$ and Green's theorem (with vanishing boundary term since $\psi|_{\partial\Omega}=0$),
-
 \begin{equation}
-
   \left.\frac{d}{d\varepsilon}\right|_{\varepsilon=0} J(h_\varepsilon)
-
   = 2\langle v, T_t \id \rangle_{L^2(p)}
-
   = \frac{2}{|\Omega|} \int_\Omega (\partial_2\psi\, F_1 - \partial_1\psi\, F_2)\,dz
-
   = \frac{2}{|\Omega|} \int_\Omega \psi(z)\,\curl(T_t \id)(z)\,dz.
-
 \end{equation}
-
 If $\curl(T_t\id)(z_0) \neq 0$ at any interior $z_0$, choosing a signed bump function $\psi \in C_c^\infty(B_r(z_0))$ yields strictly positive first variation, hence $\mathcal{L}_t(h_\varepsilon) < \mathcal{L}_t(\id)$ for small $\varepsilon > 0$.
 
-
-
 For Part~2, two elastically colliding reflected Brownian particles on $[-1, 1]$ follow the order statistics $Z_t = (\min(X_t, Y_t), \max(X_t, Y_t))$ of two independent 1D RBMs $X_t, Y_t$. Writing $g(x) := \mathbb{E}[X_t \mid X_0=x]$ and $D(z_1, z_2) := \mathbb{E}[|X_t - Y_t| \mid X_0=z_1, Y_0=z_2]$, we obtain $F_{1,2} = \frac{1}{2}(g(z_1) + g(z_2) \mp D(z_1, z_2))$, yielding the exact vorticity
-
 \begin{equation}
-
   \curl(T_t \id)(z_1, z_2) = \frac{1}{2}\Big(g'(z_1) - g'(z_2) + (\partial_1 + \partial_2)D(z_1, z_2)\Big).
-
 \end{equation}
-
 The polynomial stream function $\psi(z_1, z_2) = (z_1 + z_2)(z_1 + 1)^2(1 - z_2)^2(z_2 - z_1)^2$ satisfies $\divg(\nabla^\perp\psi) \equiv 0$ and vanishes on all three boundary walls; its curl integral is strictly positive for $t > 0$ (verified to machine precision in Section~\ref{sec:exp}), certifying strict descent under the exact area-preserving flow $h_\varepsilon$.
-
 \end{proof}
-
-
 
 \section{Constructive Resolution: Action-Isometric JEPA and Rigidity}
 
-
-
 We now drop all global marginal regularizers and consider controlled contact dynamics on an arbitrary domain $\Omega \subset \mathbb{R}^d$ with connected interior $U := \operatorname{int}(\Omega)$:
-
 \begin{equation}
-
   z_{t+1} = \Pi_\Omega\!\left(z_t + \delta\big(m(z_t) + R(z_t)\,a_t\big)\right),
-
 \end{equation}
-
 where $m : \Omega \to \mathbb{R}^d$ is an arbitrary smooth drift, $R(z) \in O(d)$ is an unknown state-dependent egocentric rotation (including allocentric $R \equiv I_d$), and $\Pi_\Omega$ enforces contact projection/reflection. We train an encoder $f$, latent drift $\hat{m}$, and orthogonal action map $B(h) \in O(d)$ with zero distributional regularizer via the \textbf{Action-Isometric JEPA (AI-JEPA)} Huber velocity loss:
-
 \begin{equation}\label{eq:aijepa}
-
   \mathcal{L}_{\mathrm{AI}}(f, \hat{m}, B) := \mathbb{E}\!\left[\rho_\tau\!\left(\frac{f(x_{t+1}) - f(x_t)}{\delta} - \hat{m}(f(x_t)) - B(f(x_t))\,a_t\right)\right].
-
 \end{equation}
-
-
 
 \begin{theorem}[Global Rigid Identifiability via Koszul Rigidity]\label{thm:koszul}
-
 Assume $h = f \circ g$ is $C^2$ on $U \times \mathcal{U}$, actions $a_t$ conditioned on $z_t \in U$ have full-rank support containing a neighborhood of $0$, and $(f, \hat{m}, B)$ attains zero interior prediction residual as $\delta \to 0^+$. Then:
-
 \begin{enumerate}
-
   \item \textbf{(Complete Nuisance Elimination)} $h(z, u) = \tilde{h}(z)$ is independent of $u$ on $U \times \mathcal{U}$.
-
   \item \textbf{(Global Unit-Scale Rigid Isometry)} There exist constants $Q \in O(d)$ and $b \in \mathbb{R}^d$ such that $\tilde{h}(z) = Qz + b$ for all $z \in U$, independent of the domain geometry $\Omega$, marginal law $p(z)$, or egocentric rotation $R(z)$.
-
 \end{enumerate}
-
 \end{theorem}
 
-
-
 \begin{proof}
-
 \emph{Step 1 (Nuisance Elimination).} On the interior free-motion regime, zero residual forces $h(z_{t+1}, u_{t+1}) = h(z_t, u_t) + \delta(\hat{m}(h(z_t, u_t)) + B(h(z_t, u_t))a_t)$ a.s. Since $u_{t+1}$ is independent of $(z_t, u_t, a_t, z_{t+1})$, $h(z', u')$ cannot vary with $u'$, yielding $h(z, u) = \tilde{h}(z)$.
 
-
-
 \emph{Step 2 (Pullback Metric Isometry).} By Taylor's theorem on $U$, taking $\delta \to 0^+$ yields $J_{\tilde{h}}(z)(m(z) + R(z)a) = \hat{m}(\tilde{h}(z)) + B(\tilde{h}(z))a$ for all $a$ near $0$. Differentiating in $a$ at $0$ gives $J_{\tilde{h}}(z) R(z) = B(\tilde{h}(z))$. Since $R(z), B(\tilde{h}(z)) \in O(d)$,
-
 \begin{equation}
-
   J_{\tilde{h}}(z)^\top J_{\tilde{h}}(z) = R(z)\,B(\tilde{h}(z))^\top B(\tilde{h}(z))\,R(z)^\top = I_d \quad \forall z \in U.
-
 \end{equation}
-
-
 
 \emph{Step 3 (6-Step Koszul Vanishing).} Denoting the columns of $J_{\tilde{h}}(z)$ by $\partial_j \tilde{h}(z)$, Step~2 states $\langle \partial_j \tilde{h}, \partial_k \tilde{h} \rangle = \delta_{jk}$. Differentiating in $z_i$ yields $A_{ijk} + A_{ikj} = 0$, where $A_{ijk}(z) := \langle \partial_i \partial_j \tilde{h}(z), \partial_k \tilde{h}(z) \rangle$. By Schwarz's theorem for $C^2$ functions, $A_{ijk} = A_{jik}$. Chaining both symmetries six times gives
-
 \begin{equation}
-
   A_{ijk} = -A_{ikj} = -A_{kij} = A_{kji} = A_{jki} = -A_{jik} = -A_{ijk} \implies A_{ijk}(z) \equiv 0.
-
 \end{equation}
-
 Since $\{\partial_k \tilde{h}(z)\}_{k=1}^d$ is an orthonormal basis of $\mathbb{R}^d$, $\partial_i \partial_j \tilde{h}(z) \equiv 0$ on the connected open set $U$. Hence $J_{\tilde{h}}(z) \equiv Q \in O(d)$ is constant and $\tilde{h}(z) = Qz + b$ on $U$.
-
 \end{proof}
-
-
 
 \begin{theorem}[Finite-Step Stability via Friesecke--James--M\"uller Rigidity]\label{thm:fjm}
-
 Let $U_\delta \subset \operatorname{int}(\Omega)$ be a connected bounded Lipschitz interior subdomain on which no boundary contact occurs in a step of size $\delta$. Suppose a scene-only encoder $h \in W^{1,2}(U_\delta; \mathbb{R}^d)$ with consistent local orientation ($\det(B(h(z))R(z)^\top) \equiv s_0 \in \{+1, -1\}$) satisfies centered action excitation ($\mathbb{E}[a_t \mid z_t] = 0$, $\Cov(a_t \mid z_t) \succeq \sigma_{\min}^2 I_d$) with quadratic interior prediction error $\varepsilon_{\mathrm{pred}}^2$ and Taylor remainder error $E_{\mathrm{tay}} = O(\delta^2)$. Then there exist constants $Q \in O(d)$ and $b \in \mathbb{R}^d$ such that
-
 \begin{equation}
-
   \frac{1}{|U_\delta|} \int_{U_\delta} \|h(z) - (Qz + b)\|_2^2\,dz
-
   \;\le\; \frac{2\,C_{\mathrm{PW}}(U_\delta)\,C_{\mathrm{FJM}}(U_\delta)}{\sigma_{\min}^2}\left(\varepsilon_{\mathrm{pred}}^2 + E_{\mathrm{tay}}\right),
-
 \end{equation}
-
 where $C_{\mathrm{FJM}}(U_\delta)$ and $C_{\mathrm{PW}}(U_\delta)$ are the Friesecke--James--M\"uller geometric rigidity and Poincar\'e--Wirtinger constants of $U_\delta$.
-
 \end{theorem}
 
-
-
 \begin{proof}
-
 Write the interior residual as $r(z, a) = u(z) + v(z, a) + \eta_\delta(z, a)$, where $u(z) = J_h(z)m(z) - \hat{m}(h(z))$, $v(z, a) = (J_h(z)R(z) - B(h(z)))a$, and $\eta_\delta$ is the Taylor remainder. By $\|w + \eta_\delta\|_2^2 \ge \frac{1}{2}\|w\|_2^2 - \|\eta_\delta\|_2^2$ and centered excitation ($\mathbb{E}[v(z, a) \mid z] = 0$), the drift and action terms decouple orthogonally:
-
 \begin{equation}
-
   \mathbb{E}[\|r(z, a)\|_2^2 \mid z]
-
   \ge \frac{1}{2}\Big(\|u(z)\|_2^2 + \mathbb{E}[\|v(z, a)\|_2^2 \mid z]\Big) - \mathbb{E}[\|\eta_\delta\|_2^2 \mid z]
-
   \ge \frac{\sigma_{\min}^2}{2}\|J_h(z)R(z) - B(h(z))\|_F^2 - \mathbb{E}[\|\eta_\delta\|_2^2 \mid z].
-
 \end{equation}
-
 Integrating over $U_\delta$ gives $\varepsilon_{\mathrm{iso}}^2 := \frac{1}{|U_\delta|}\int_{U_\delta} \|J_h R - B\|_F^2 \le \frac{2}{\sigma_{\min}^2}(\varepsilon_{\mathrm{pred}}^2 + E_{\mathrm{tay}})$. Since $B(h(z))R(z)^\top \in s_0 \cdot SO(d)$ and Frobenius norm is orthogonally invariant, $\dist(S_0 J_h(z), SO(d))^2 \le \|J_h(z)R(z) - B(h(z))\|_F^2$ where $S_0 \in O(d)$ adjusts orientation sign. Applying Friesecke--James--M\"uller geometric rigidity to $S_0 h$ on $U_\delta$ gives a single $Q \in O(d)$ with $\frac{1}{|U_\delta|}\int_{U_\delta} \|J_h - Q\|_F^2 \le C_{\mathrm{FJM}}(U_\delta)\,\varepsilon_{\mathrm{iso}}^2$. Setting $b := \frac{1}{|U_\delta|}\int_{U_\delta}(h(z) - Qz)\,dz$ and applying the Poincar\'e--Wirtinger inequality to $h(z) - Qz - b$ completes the proof.
-
 \end{proof}
 
-
-
 \section{Lean 4 Formalization}
-
 Following the formal-verification standard established by Klindt et al., our companion package \texttt{ContactJEPA} (pinned to Lean~\texttt{v4.28.0} and Mathlib~\texttt{v4.28.0} with \texttt{autoImplicit = false}) formalizes the complete algebraic and geometric core across four zero-\texttt{sorry} modules: \texttt{NeumannWall.lean}, \texttt{HelmholtzCurl.lean}, \texttt{KoszulRigidity.lean}, and \texttt{StabilityFJM.lean}.
-
-
 
 \section{Experiments}\label{sec:exp}
 
-
-
 \begin{table}[t]
-
 \centering
-
 \caption{Exact P1 FEM verification of Theorem~\ref{thm:neumann} on Truncated-Gaussian Reflected OU ($V(z) = z^2/2$) on $[-L, L]$ ($N=400$).}
-
 \label{tab:thm1}
-
 \begin{tabular}{cccccc}
-
 \toprule
-
 Width $L$ & $\Var(z)$ & Linear $1/\Var(z)$ & Optimal $\lambda_1$ & Strict Energy Gap & Wall / Center Slope \\
-
 \midrule
-
 0.5 & 0.08059 & 12.408618 & 10.377817 & 2.030801 & 0.00418 \\
-
 1.0 & 0.29113 & 3.434950 & 3.000007 & 0.434943 & 0.00500 \\
-
 1.5 & 0.55152 & 1.813156 & 1.669302 & 0.143854 & 0.00661 \\
-
 2.0 & 0.77374 & 1.292422 & 1.242986 & 0.049435 & 0.00934 \\
-
 3.0 & 0.97334 & 1.027393 & 1.023929 & 0.003465 & 0.01974 \\
-
 \bottomrule
-
 \end{tabular}
-
 \end{table}
 
-
-
 \begin{table}[t]
-
 \centering
-
 \caption{Exact deterministic Duffy-coordinate quadrature verification of Theorem~\ref{thm:curl} on $\Omega_\triangle$ ($t=0.4$, $N_q=28$).}
-
 \label{tab:thm2}
-
 \begin{tabular}{cccc}
-
 \toprule
-
 Flow Time $\varepsilon$ & Alignment Loss $\mathcal{L}_t(h_\varepsilon)$ & $\Delta \mathcal{L}_t = \mathcal{L}_t(h_\varepsilon) - \mathcal{L}_t(\id)$ & $|\Delta \mathbb{E}\|h\|^2|$ (Measure Preservation) \\
-
 \midrule
-
 0.00 ($\id$) & 0.6203970388 & $0$ & $0$ \\
-
 0.05 & 0.6203402434 & $-5.6795 \times 10^{-5}$ & $1.11 \times 10^{-16}$ \\
-
 0.10 & 0.6202991311 & $-9.7908 \times 10^{-5}$ & $0.00 \times 10^{0}$ \\
-
 0.20 & 0.6202639646 & $-1.3307 \times 10^{-4}$ & $1.11 \times 10^{-16}$ \\
-
 0.30 & 0.6202914992 & $-1.0554 \times 10^{-4}$ & $1.44 \times 10^{-15}$ \\
-
 \bottomrule
-
 \end{tabular}
-
 \end{table}
 
-
-
 \begin{table}[t]
-
 \centering
-
 \caption{Multi-seed (3 seeds) nonlinear neural benchmark with 2D i.i.d.\ Gaussian observation nuisance.}
-
 \label{tab:neural}
-
 \begin{tabular}{llccccc}
-
 \toprule
-
 Domain & Method & Lin $R^2$ & Exact Orth $R^2$ ($c=1$) & Cond.\ Num. & Nuisance Frac. & Wall/Int Jac. \\
-
 \midrule
-
 Triangle & LeJEPA (SIGReg) & $0.8696 \pm 0.0021$ & $0.0216 \pm 0.0236$ & $1.748 \pm 0.028$ & $0.0048 \pm 0.0006$ & $0.996 \pm 0.043$ \\
-
 Triangle & Whiten JEPA & $0.9166 \pm 0.0009$ & $-0.4906 \pm 0.0175$ & $1.676 \pm 0.018$ & $0.0027 \pm 0.0006$ & $0.821 \pm 0.036$ \\
-
 Triangle & AI-JEPA (allo) & $0.9530 \pm 0.0020$ & $0.9312 \pm 0.0041$ & $1.101 \pm 0.027$ & $\mathbf{0.0002} \pm 0.0000$ & $0.922 \pm 0.036$ \\
-
 Triangle & AI-JEPA (ego) & $\mathbf{0.9545} \pm 0.0014$ & $\mathbf{0.9321} \pm 0.0022$ & $\mathbf{1.102} \pm 0.041$ & $\mathbf{0.0002} \pm 0.0000$ & $0.931 \pm 0.029$ \\
-
 \midrule
-
 L-Room & LeJEPA (SIGReg) & $0.8952 \pm 0.0030$ & $0.4767 \pm 0.0324$ & $1.629 \pm 0.063$ & $0.0040 \pm 0.0008$ & $0.822 \pm 0.040$ \\
-
 L-Room & Whiten JEPA & $0.9170 \pm 0.0017$ & $0.1359 \pm 0.0284$ & $1.438 \pm 0.013$ & $0.0020 \pm 0.0003$ & $0.944 \pm 0.089$ \\
-
 L-Room & AI-JEPA (allo) & $\mathbf{0.9468} \pm 0.0016$ & $\mathbf{0.9019} \pm 0.0043$ & $\mathbf{1.233} \pm 0.067$ & $\mathbf{0.0002} \pm 0.0000$ & $0.921 \pm 0.045$ \\
-
 L-Room & AI-JEPA (ego) & $0.9429 \pm 0.0050$ & $0.8897 \pm 0.0193$ & $1.250 \pm 0.026$ & $\mathbf{0.0002} \pm 0.0001$ & $0.928 \pm 0.056$ \\
-
 \bottomrule
-
 \end{tabular}
-
 \end{table}
-
-
 
 \begin{table}[t]
-
 \centering
-
 \caption{Empirical verification of Theorem~\ref{thm:fjm} (FJM rigidity trace on Contact Triangle, AI-JEPA egocentric, seed 0).}
-
 \label{tab:fjm}
-
 \begin{tabular}{ccccc}
-
 \toprule
-
 Training Step & Local Isometry Error $\varepsilon_{\mathrm{iso}}^2$ & Global Gradient Error $\mathbb{E}\|J - Q\|_F^2$ & Empirical FJM Ratio & Global Map Error $\mathbb{E}\|h - Qz - b\|^2$ \\
-
 \midrule
-
 50 & 1.39082 & 1.39867 & 1.01 & 0.20822 \\
-
 150 & 0.95571 & 0.99066 & 1.04 & 0.10258 \\
-
 300 & 0.47478 & 0.48609 & 1.02 & 0.02918 \\
-
 600 & 0.24510 & 0.34217 & 1.40 & 0.01273 \\
-
 900 & 0.22010 & 0.32205 & 1.46 & 0.01186 \\
-
 \bottomrule
-
 \end{tabular}
-
 \end{table}
-
-
 
 \section{Related Work and Limitations}
-
 Our work directly complements four 2026 JEPA theory threads: Klindt, LeCun, and Balestriero (Gaussian iff identifiability), Nicollier et al.\ (smooth boundaryless manifolds), Anran Xu (discrete soft-objective nuisance smuggling), and action/velocity diagnostics including Toso et al.\ (EP-IDM unstable modes), Zhang et al.\ (single-frame velocity blindness), Kang et al.\ (AnisoWM), and Zheng et al.\ (DSReg).
 
-
-
 \paragraph{Limitations.}
-
 Theorem~\ref{thm:koszul} requires full-rank interior action excitation ($d_a \ge d$) with orthogonal action metric $R(z) \in O(d)$. Extending Koszul rigidity to underactuated second-order mechanical systems $(q, \dot{q})$ requires combining multi-frame velocity lifting with two-step controllability, and scaling AI-JEPA to raw-pixel 3D contact manipulation (Push-T, OGBench-Cube, IntPhys~2) remains an essential next empirical milestone.
 
-
-
 \section*{References}
-
 \small
-
 \begin{itemize}
-
   \item Balestriero, R., \& LeCun, Y. (2025). LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics. \emph{arXiv:2511.08544}.
-
   \item Friesecke, G., James, R. D., \& M\"uller, S. (2002). A theorem on geometric rigidity and the derivation of nonlinear plate theory from three-dimensional elasticity. \emph{Comm.\ Pure Appl.\ Math.}, 55(11), 1461--1506.
-
   \item Kang, M., Oh, Y., Kim, S., \& Lee, J. (2026). Anisotropic Representations Improve Planning in JEPA World Models. \emph{arXiv:2609.37441}.
-
   \item Klindt, D., LeCun, Y., \& Balestriero, R. (2026). When Does LeJEPA Learn a World Model? \emph{NeurIPS 2026} (\emph{arXiv:2605.26379}).
-
   \item Maes, L., Le Lidec, Q., Scieur, D., LeCun, Y., \& Balestriero, R. (2026). LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels. \emph{NeurIPS 2026} (\emph{arXiv:2603.19312}).
-
   \item Nicollier, L., Meinhardt-Llopis, E., Pic, M., Mus\'e, P., \& Facciolo, G. (2026). Beyond Gaussian Worlds: Latent Geometry Matters for JEPAs. \emph{arXiv:2609.21656}.
-
   \item Toso, L. F., LeCun, Y., Anderson, J., \& Bounou, O. (2026). Preserving Unstable Modes Through Inverse Dynamics in JEPA World Models. \emph{arXiv:2610.07540}.
-
   \item Xu, A. (2026). Good Views Are Not Enough: Global Counterexamples for Gaussian-Regularized JEPAs. \emph{arXiv:2611.12137}.
-
   \item Zhang, T., Liu, C.-Y., et al. (2026). Frozen in a Frame: The Velocity Blind Spot in JEPA World Models. \emph{arXiv:2610.04585}.
-
   \item Zheng, Y., Klindt, D., Balestriero, R., \& Sch\"olkopf, B. (2026). DSReg: Provably Recovering Individual World Latents without Reconstruction. \emph{arXiv:2610.09457}.
-
 \end{itemize}
-
-
 
 \end{document}

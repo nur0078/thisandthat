@@ -2,7 +2,7 @@
 
 [Current review copy](paper/main.pdf) · [LaTeX source](paper/main.tex)
 
-The manuscript contains an analytical proof of Theorem 1 for ordered particles, including the derivative estimate in Lemma 1. The three-page PDF was built from the standalone source. Independent review and novelty assessment remain open.
+The manuscript contains an analytical proof of Theorem 1 for ordered particles, including the derivative estimate in Lemma 1. The PDF contains three pages of theory and two pages of numerical results. [Reproduction instructions](evaluation/) cover the flow, finite-volume checks, 90 neural fits and controls. [Checks](evaluation/check.py) cover analytic gradients, data integrity, empirical matching, controls and grid refinement. Independent review and novelty assessment remain open.
 
 ## Formal verification
 

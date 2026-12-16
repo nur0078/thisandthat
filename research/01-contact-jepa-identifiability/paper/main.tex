@@ -1,5 +1,6 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in,letterpaper]{geometry}
+\usepackage{graphicx}
 \usepackage{amsmath,amssymb,amsthm,xcolor}
 \definecolor{ink}{HTML}{135957}
 \usepackage[colorlinks=true,allcolors=ink]{hyperref}
@@ -127,4 +128,37 @@ Without sorting, each mean depends only on its own coordinate and the cross deri
 \bibitem{bj} M. Bonnefont and A. Joulin. Intertwining relations for one-dimensional diffusions and application to functional inequalities. \href{https://arxiv.org/abs/1304.3595}{arXiv:1304.3595}, 2013.
 \end{thebibliography}
 \endgroup
+\newpage
+\head{A\quad Numerical checks of the theorem}
+\noindent
+For two reflected Brownian particles we used the velocity $(\partial_y\psi,-\partial_x\psi)$ with $\psi=-1000e^{-24x}[x(1-y)(y-x)]^2$. This smooth field fixes the walls. It need not vanish in a neighborhood of them, unlike the field in the proof. We chose this example after exploring several flows. We integrated it by fourth-order Runge--Kutta and evaluated the loss by expanding the sorted observables in the Neumann cosine basis on the square.
+
+\begin{center}
+\includegraphics[width=\linewidth]{../evaluation/geometry.png}
+\end{center}
+\noindent
+At flow time $s=0.001$ the relative loss reduction was only 2.21 to 10.21 parts per million. Increasing quadrature nodes, modes and integration steps from $(64,32,32)$ to $(88,44,64)$ changed absolute losses by less than $10^{-12}$ over the sweep. This checks numerical stability, without certifying the integration error.
+
+\begin{center}
+\includegraphics[width=\linewidth]{../evaluation/wall-check.png}
+\end{center}
+\noindent
+For the wall test, we used independent one-dimensional transition matrices to compute the expected minimum and differenced it in the second starting position. With zero drift the maximum discrepancy from a separate spectral calculation fell from $5.69\times10^{-5}$ (120 intervals, rounded up) to $3.56\times10^{-6}$ (480 intervals, rounded up).
+
+\newpage
+\head{B\quad Temporal objectives on ordered observations}
+\noindent
+We trained identical $2$--$32$--$2$ networks on adjacent pairs using adaptations of \href{https://arxiv.org/abs/2511.08544}{LeJEPA}, \href{https://arxiv.org/abs/2105.04906}{VICReg} and \href{https://arxiv.org/abs/2103.03230}{Barlow Twins}. Each setting used five seeds and 500 Adam steps. The particle split used 8,192 training and 16,384 independent test pairs per seed at lag 0.1. Seattle pairs came from daily minimum and maximum temperatures (\href{https://github.com/vega/vega-datasets/blob/main/data/seattle-weather.csv}{NOAA via Vega Datasets}). We split before pairing.
+
+\begin{center}
+\includegraphics[width=\linewidth]{../evaluation/benchmarks.png}
+\end{center}
+\noindent
+Geometry $R^2$ measures test reconstruction after fitting one rotation or reflection, scale and translation on training endpoints. For particles, Barlow Twins reduced normalized temporal loss, but the smaller principal component carried just 0.03\% of output variance. These objectives relax the distribution constraint and do not directly test Theorem 1.
+
+\begin{center}
+\includegraphics[width=\linewidth]{../evaluation/seattle.png}
+\end{center}
+\noindent
+The comparison depends on regularization. Reducing the LeJEPA weight from 0.05 to 0.005 improved Seattle geometry $R^2$ from 0.729 to 0.911. We report all settings, per-seed values and the separate empirical matching test in the \href{https://github.com/nur0078/thisandthat/tree/main/research/01-contact-jepa-identifiability/evaluation}{evaluation directory}.
 \end{document}

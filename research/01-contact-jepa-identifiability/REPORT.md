@@ -26,3 +26,17 @@ The identity has a strictly negative directional derivative along a smooth flow 
 For each lag distribution the proof gives a perturbation that improves the averaged objective. For any $0<a\le b<\infty$, compactness gives a single perturbation improving every lag in $[a,b]$. The theorem leaves open whether one fixed distortion works simultaneously for all positive lags.
 
 The argument concerns the population loss. It makes no prediction about neural network optimization, planning performance or objectives with a learned predictor.
+
+## Evidence and its limits
+
+[Methods and data](evaluation/) · [Numerical appendix](paper/main.pdf)
+
+![Wall derivative for 2, 3, 5 and 10 ordered particles](evaluation/wall-check.png)
+
+The signed wall derivative was negative in 40 configurations. For the 20 cases without drift, the maximum difference from the independent spectral reference decreased approximately fourfold on each grid doubling. Separately, one smooth two-particle flow beat the identity at all five tested lags. Its small gains do not establish a practically large effect.
+
+![Comparison of training objectives on particles and weather](evaluation/benchmarks.png)
+
+The particle example illustrates two distinct mechanisms. A law-preserving flow gains a few parts per million while remaining invertible. Barlow Twins and VICReg attain much larger reductions in normalized motion by concentrating almost all variation on one axis. They do not preserve the true joint distribution. After matching each learned representation to the empirical particle distribution by assignment, **none of the nine neural settings lowered mean loss** at either batch size. This procedure searches for a nearby assignment, not the minimum of the alignment loss.
+
+On Seattle temperatures, the LeJEPA adaptation at weight 0.05 gave a mean 0.77% improvement after empirical assignment. Two seeds improved, two tied and one worsened. The test uses the full held-out endpoint set. It offers weak evidence and cannot establish generalization to unseen years or a population-level result.

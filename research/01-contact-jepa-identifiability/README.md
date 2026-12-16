@@ -6,6 +6,12 @@
 
 The proof asks how the expected leftmost position changes when another particle moves. At the reflecting wall this sensitivity is strictly positive, while the reverse sensitivity vanishes. The asymmetry gives a smooth change of coordinates that lowers the alignment loss and preserves the equilibrium distribution.
 
+## Evaluation
+
+![Effect of the flow on alignment](evaluation/geometry.png)
+
+[Methods and plots](evaluation/) · [All seed results](evaluation/learned.csv) · [Numerical checks](evaluation/check.py) · [Technical interpretation](REPORT.md)
+
 ## Build the paper
 
 From the repository root, run the following with a standard LaTeX installation.
@@ -16,7 +22,7 @@ pdflatex -halt-on-error main.tex
 pdflatex -halt-on-error main.tex
 ```
 
-The source includes the bibliography. It needs no external figures, training runs or Lean installation. Tectonic can also build it with `tectonic main.tex`.
+The source includes the bibliography. Keep the adjacent `evaluation/` directory with its four PNG figures. The committed figures let you build without training or installing Lean.
 
 ## Earlier work
 

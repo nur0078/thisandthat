@@ -1,0 +1,66 @@
+{
+  "summary": {
+    "lejepa_1frame": {
+      "pos_lin_r2_mean": 0.8818633004070054,
+      "pos_lin_r2_std": 0.0015315174730536124,
+      "pos_orth_r2_mean": 0.12905667225519815,
+      "pos_orth_r2_std": 0.012387740853841528,
+      "vel_lin_r2_mean": 0.0023133739672578,
+      "vel_lin_r2_std": 0.00041115546801607096,
+      "vel_orth_r2_mean": -2.2327396869659424,
+      "vel_orth_r2_std": 0.03095958896929881,
+      "nuis_frac_mean": 8.549947795355712e-06,
+      "nuis_frac_std": 3.1197435983082403e-06
+    },
+    "lejepa_2frame": {
+      "pos_lin_r2_mean": 0.9677696889734432,
+      "pos_lin_r2_std": 0.0017327603111372623,
+      "pos_orth_r2_mean": -0.1648468573888143,
+      "pos_orth_r2_std": 0.14082386335649796,
+      "vel_lin_r2_mean": 0.005147423334645611,
+      "vel_lin_r2_std": 0.000497446421889622,
+      "vel_orth_r2_mean": -2.3582178751627603,
+      "vel_orth_r2_std": 0.26807256289600195,
+      "nuis_frac_mean": 1.5579436369611287e-05,
+      "nuis_frac_std": 4.004032070583685e-06
+    },
+    "aijepa_1frame": {
+      "pos_lin_r2_mean": 0.9960987378029179,
+      "pos_lin_r2_std": 0.0015916878171452972,
+      "pos_orth_r2_mean": 0.5850794116655985,
+      "pos_orth_r2_std": 0.012792966100948837,
+      "vel_lin_r2_mean": 0.9709954096908127,
+      "vel_lin_r2_std": 0.008218420851978785,
+      "vel_orth_r2_mean": 0.5910082658131918,
+      "vel_orth_r2_std": 0.004546920592259378,
+      "nuis_frac_mean": 3.171260148961044e-05,
+      "nuis_frac_std": 1.2666117556051518e-05
+    },
+    "aijepa_2frame": {
+      "pos_lin_r2_mean": 0.9885416479942545,
+      "pos_lin_r2_std": 0.0036137328455564457,
+      "pos_orth_r2_mean": 0.9123784899711609,
+      "pos_orth_r2_std": 0.01609543342764697,
+      "vel_lin_r2_mean": 0.9385321088756777,
+      "vel_lin_r2_std": 0.004632842882348541,
+      "vel_orth_r2_mean": 0.8375847140947977,
+      "vel_orth_r2_std": 0.015589606834574048,
+      "nuis_frac_mean": 3.8169577672599285e-07,
+      "nuis_frac_std": 2.1549979713991766e-07
+    }
+  },
+  "config": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "steps": 1500,
+    "batch_size": 512,
+    "delta": 0.08,
+    "lr": 0.003,
+    "out": "results/second_order.json"
+  },
+  "device": "cpu",
+  "elapsed_sec": 138.15
+}

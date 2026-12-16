@@ -1,0 +1,37 @@
+
+# Lean 4
+
+.lake/
+
+build/
+
+
+
+# Python
+
+__pycache__/
+
+*.pyc
+
+.venv/
+
+
+
+# LaTeX
+
+*.aux
+
+*.bbl
+
+*.blg
+
+*.fdb_latexmk
+
+*.fls
+
+*.log
+
+*.out
+
+*.synctex.gz
+

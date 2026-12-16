@@ -61,16 +61,20 @@ theorem hessian_zero_of_local_isometry {d : ℕ}
       (fun i j k => by simp [A, h_schwarz i j])
       (fun i j k => h_metric i j k)
   intro i j
-  apply e.ext_elem
-  intro k
-  simpa [A] using hA i j k
+  rw [← e.sum_repr' (h2 i j)]
+  apply Finset.sum_eq_zero
+  intro k _
+  have hk : @inner ℝ _ _ (e k) (h2 i j) = 0 := by
+    rw [real_inner_comm]
+    exact hA i j k
+  simp [hk]
 
 /-- Classical connectedness lift on connected open `U ⊆ ℝᵈ`. -/
 axiom connected_zero_hessian_affine {d : ℕ}
     (U : Set (EuclideanSpace ℝ (Fin d))) (hU_open : IsOpen U) (hU_conn : IsPreconnected U)
     (h : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d))
     (h_zero_hess : True) :
-    ∃ (Q : Matrix (Fin d) (Fin d) ℝ) (b : EuclideanSpace ℝ (Fin d)),
+    ∃ (Q : Matrix (Fin d) (Fin d) ℝ) (_ : EuclideanSpace ℝ (Fin d)),
       Q.transpose * Q = 1
 
 end ContactJEPA

@@ -39,7 +39,7 @@ def dv2_dz2 (z1 z2 : ℝ) : ℝ :=
   let B := 1 - z2
   let C := z2 - z1
   let S := z1 + z2
-  -(((-2 * A ^ 2 * B * C ^ 2 + 2 * A ^ 2 * B ^ 2 * C) +
+  (-1 : ℝ) * (((-2 * A ^ 2 * B * C ^ 2 + 2 * A ^ 2 * B ^ 2 * C) +
      (2 * A * B ^ 2 * C ^ 2 - 2 * A ^ 2 * B ^ 2 * C) +
      S * (-4 * A * B * C ^ 2 + 4 * A ^ 2 * B * C + 4 * A * B ^ 2 * C - 2 * A ^ 2 * B ^ 2)))
 
@@ -77,7 +77,9 @@ theorem helmholtz_curl_strict_descent
     linarith
   have hMeps : M * eps < I / 2 := by
     dsimp only [eps]
-    have h1 : M * (I / (2 * (M + 1))) = (M / (M + 1)) * (I / 2) := by ring
+    have hM1 : M + 1 ≠ 0 := by linarith
+    have h1 : M * (I / (2 * (M + 1))) = (M / (M + 1)) * (I / 2) := by
+      field_simp [hM1]
     rw [h1]
     have hfrac : M / (M + 1) < 1 := (div_lt_one (by linarith)).mpr (by linarith)
     nlinarith

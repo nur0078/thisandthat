@@ -34,6 +34,7 @@ import torch.nn.functional as F
 # Reuse exact domain geometry and losses from train_aijepa.py
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from train_aijepa import (  # noqa: E402
+    compute_scaled_orth_r2,
     distance_to_boundary,
     ego_rotation,
     fit_orthogonal_procrustes,
@@ -168,6 +169,27 @@ class PixelCNNEncoder(nn.Module):
         return self.head(kp)
 
 
+class PixelLeWorldModel(nn.Module):
+    """Pixel-space action-conditioned LeWorldModel baseline (encoder + 2-layer SiLU residual predictor + SIGReg)."""
+
+    def __init__(self):
+        super().__init__()
+        self.encoder = PixelCNNEncoder(out_dim=2)
+        self.predictor = nn.Sequential(
+            nn.Linear(4, 128),
+            nn.SiLU(),
+            nn.Linear(128, 128),
+            nn.SiLU(),
+            nn.Linear(128, 2),
+        )
+
+    def forward_loss(self, x0: torch.Tensor, x1: torch.Tensor, a: torch.Tensor) -> torch.Tensor:
+        h0 = self.encoder(x0)
+        h1 = self.encoder(x1)
+        h1_pred = h0 + self.predictor(torch.cat([h0, a], dim=-1))
+        return F.mse_loss(h1_pred, h1) + 0.5 * 0.5 * (sigreg_loss(h0) + sigreg_loss(h1))
+
+
 class PixelAIJEPA(nn.Module):
     """Pixel-space Action-Isometric JEPA with orthogonal action frame B(h) in SO(2)."""
 
@@ -231,7 +253,8 @@ def evaluate_pixel_encoder(
     ss_tot_z = np.sum((z_np - z_np.mean(axis=0)) ** 2)
     lin_r2 = float(1.0 - np.sum((z_np - z_hat) ** 2) / ss_tot_z)
 
-    # 2. Exact Unit-Scale Orthogonal Procrustes R^2 (c = 1)
+    # 2. Optimal-Scale and Unit-Scale Orthogonal Procrustes R^2
+    scaled_orth_r2 = compute_scaled_orth_r2(z_np, h_np)
     Q, b = fit_orthogonal_procrustes(z_np, h_np)
     h_pred = z_np @ Q.T + b
     orth_r2 = float(1.0 - np.sum((h_np - h_pred) ** 2) / ss_tot_z)
@@ -281,6 +304,7 @@ def evaluate_pixel_encoder(
 
     return {
         "lin_r2": lin_r2,
+        "scaled_orth_r2": scaled_orth_r2,
         "orth_r2": orth_r2,
         "nuis_frac": nuis_frac,
         "wall_int_sens": wall_int_sens,
@@ -310,6 +334,10 @@ def train_pixel_run(
         encoder = PixelCNNEncoder(out_dim=2).to(device)
         model = None
         opt = torch.optim.AdamW(encoder.parameters(), lr=lr, weight_decay=1e-4)
+    elif method == "lewm":
+        model = PixelLeWorldModel().to(device)
+        encoder = model.encoder
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     elif method == "aijepa_ego":
         model = PixelAIJEPA().to(device)
         encoder = model.encoder
@@ -342,6 +370,9 @@ def train_pixel_run(
             h0 = encoder(x0)
             h1 = encoder(x1)
             loss = F.mse_loss(h1, h0) + 0.25 * whiten_loss(h0)
+        elif method == "lewm":
+            assert isinstance(model, PixelLeWorldModel)
+            loss = model.forward_loss(x0, x1, a)
         else:
             assert model is not None
             loss = model.forward_loss(x0, x1, a, delta=delta, huber_tau=1.0)
@@ -371,7 +402,7 @@ def main() -> None:
     print(f"Pixel Benchmark | device={device} | seeds={args.seeds} | steps={args.steps}")
 
     domains = ["triangle", "lroom"]
-    methods = ["lejepa", "whiten", "aijepa_ego"]
+    methods = ["lejepa", "whiten", "lewm", "aijepa_ego"]
     summary: Dict[str, Dict[str, Dict[str, float]]] = {}
 
     for domain in domains:
@@ -392,7 +423,7 @@ def main() -> None:
                 for s in args.seeds
             ]
             agg: Dict[str, float] = {}
-            for key in ["lin_r2", "orth_r2", "nuis_frac", "wall_int_sens"]:
+            for key in ["lin_r2", "scaled_orth_r2", "orth_r2", "nuis_frac", "wall_int_sens"]:
                 vals = [r[key] for r in runs]
                 agg[f"{key}_mean"] = float(np.mean(vals))
                 agg[f"{key}_std"] = float(np.std(vals))
@@ -400,7 +431,8 @@ def main() -> None:
             print(
                 f"{method:12s} | "
                 f"Lin R2={agg['lin_r2_mean']:.4f}±{agg['lin_r2_std']:.4f} | "
-                f"Orth R2={agg['orth_r2_mean']:.4f}±{agg['orth_r2_std']:.4f} | "
+                f"Scaled Orth={agg['scaled_orth_r2_mean']:.4f}±{agg['scaled_orth_r2_std']:.4f} | "
+                f"Unit Orth={agg['orth_r2_mean']:.4f}±{agg['orth_r2_std']:.4f} | "
                 f"Nuis={agg['nuis_frac_mean']:.4f}±{agg['nuis_frac_std']:.4f} | "
                 f"Wall/Int={agg['wall_int_sens_mean']:.3f}±{agg['wall_int_sens_std']:.3f}"
             )

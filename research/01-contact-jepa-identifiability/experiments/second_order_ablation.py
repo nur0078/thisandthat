@@ -33,6 +33,7 @@ import torch.nn.functional as F
 from train_aijepa import (
     MLPEncoder,
     NonlinearRenderer,
+    compute_scaled_orth_r2,
     ego_rotation,
     fit_orthogonal_procrustes,
     project_domain,
@@ -159,6 +160,33 @@ class SecondOrderAIJEPA(nn.Module):
         return F.huber_loss(acc_pred, acc_obs, delta=huber_tau, reduction="mean")
 
 
+class LeWorldModel2Frame(nn.Module):
+    """2-frame stacked LeWorldModel baseline: MLPEncoder(8, 128, 4) + action-conditioned residual predictor + SIGReg."""
+
+    def __init__(self, hidden: int = 128):
+        super().__init__()
+        self.encoder = MLPEncoder(8, hidden, 4)
+        self.predictor = nn.Sequential(
+            nn.Linear(6, hidden),
+            nn.SiLU(),
+            nn.Linear(hidden, hidden),
+            nn.SiLU(),
+            nn.Linear(hidden, 4),
+        )
+
+    def forward_loss(
+        self,
+        x_prev: torch.Tensor,
+        x_curr: torch.Tensor,
+        x_next: torch.Tensor,
+        a_curr: torch.Tensor,
+    ) -> torch.Tensor:
+        h0 = self.encoder(torch.cat([x_prev, x_curr], dim=-1))
+        h1 = self.encoder(torch.cat([x_curr, x_next], dim=-1))
+        h1_pred = h0 + self.predictor(torch.cat([h0, a_curr], dim=-1))
+        return F.mse_loss(h1_pred, h1) + 0.5 * 0.5 * (sigreg_loss(h0) + sigreg_loss(h1))
+
+
 class FirstOrderAIJEPA1Frame(nn.Module):
     """1-frame first-order AI-JEPA baseline (no velocity lifting)."""
 
@@ -203,10 +231,23 @@ def linear_r2(src: np.ndarray, tgt: np.ndarray) -> float:
 
 
 def orth_procrustes_r2(z: np.ndarray, h: np.ndarray) -> float:
-    Q, b = fit_orthogonal_procrustes(z, h)
-    h_pred = z @ Q.T + b
-    ss_tot = np.sum((z - z.mean(axis=0)) ** 2)
-    return float(1.0 - np.sum((h - h_pred) ** 2) / ss_tot)
+    """Unit-scale semi-orthogonal Procrustes R^2 (c = 1, SPEC Section 4.1)."""
+    zc = z - z.mean(axis=0)
+    hc = h - h.mean(axis=0)
+    ss_tot = float(np.sum(zc ** 2))
+    U, _, Vt = np.linalg.svd(hc.T @ zc, full_matrices=False)
+    P = U @ Vt
+    return float(1.0 - np.sum((hc - zc @ P.T) ** 2) / max(ss_tot, 1e-12))
+
+
+def subspace_orth_procrustes_r2(z: np.ndarray, h: np.ndarray) -> float:
+    """Unit-scale aligned subspace R^2 (ignoring extra orthogonal dims when d_h > d_z)."""
+    zc = z - z.mean(axis=0)
+    hc = h - h.mean(axis=0)
+    ss_tot = float(np.sum(zc ** 2))
+    U, _, Vt = np.linalg.svd(hc.T @ zc, full_matrices=False)
+    P = U @ Vt
+    return float(1.0 - np.sum((hc @ P - zc) ** 2) / max(ss_tot, 1e-12))
 
 
 @torch.no_grad()
@@ -223,13 +264,16 @@ def evaluate_second_order(
     q_np = batch["q_curr"].cpu().numpy()
     v_np = batch["v_fd"].cpu().numpy()
 
-    if method == "lejepa_2frame":
+    if method in {"lejepa_2frame", "lewm_2frame"}:
         z_rep = encoder(torch.cat([batch["x_prev"], batch["x_curr"]], dim=-1)).cpu().numpy()
         pos_lin_r2 = linear_r2(z_rep, q_np)
         vel_lin_r2 = linear_r2(z_rep, v_np)
-        # First 2 dims vs q, last 2 dims vs v (or best 2D linear subspace)
-        pos_orth_r2 = orth_procrustes_r2(q_np, z_rep[:, :2])
-        vel_orth_r2 = orth_procrustes_r2(v_np, z_rep[:, 2:])
+        pos_scaled_orth_r2 = compute_scaled_orth_r2(q_np, z_rep)
+        vel_scaled_orth_r2 = compute_scaled_orth_r2(v_np, z_rep)
+        pos_orth_r2 = orth_procrustes_r2(q_np, z_rep)
+        vel_orth_r2 = orth_procrustes_r2(v_np, z_rep)
+        pos_subspace_orth_r2 = subspace_orth_procrustes_r2(q_np, z_rep)
+        vel_subspace_orth_r2 = subspace_orth_procrustes_r2(v_np, z_rep)
 
         # Nuisance leakage via paired resampling
         u_alt = torch.randn(n_eval, 2, device=device)
@@ -246,14 +290,19 @@ def evaluate_second_order(
         h_np = h_curr.cpu().numpy()
 
         pos_lin_r2 = linear_r2(h_np, q_np)
+        pos_scaled_orth_r2 = compute_scaled_orth_r2(q_np, h_np)
         pos_orth_r2 = orth_procrustes_r2(q_np, h_np)
+        pos_subspace_orth_r2 = pos_orth_r2
         if method == "lejepa_1frame":
             # Single-frame representation has no access to x_{t-1}
             vel_lin_r2 = linear_r2(h_np, v_np)
+            vel_scaled_orth_r2 = compute_scaled_orth_r2(v_np, h_np)
             vel_orth_r2 = orth_procrustes_r2(v_np, h_np)
         else:
             vel_lin_r2 = linear_r2(v_hat, v_np)
+            vel_scaled_orth_r2 = compute_scaled_orth_r2(v_np, v_hat)
             vel_orth_r2 = orth_procrustes_r2(v_np, v_hat)
+        vel_subspace_orth_r2 = vel_orth_r2
 
         u_alt = torch.randn(n_eval, 2, device=device)
         h_alt = encoder(renderer(batch["q_curr"], u_alt))
@@ -263,9 +312,13 @@ def evaluate_second_order(
 
     return {
         "pos_lin_r2": pos_lin_r2,
+        "pos_scaled_orth_r2": pos_scaled_orth_r2,
         "pos_orth_r2": pos_orth_r2,
+        "pos_subspace_orth_r2": pos_subspace_orth_r2,
         "vel_lin_r2": vel_lin_r2,
+        "vel_scaled_orth_r2": vel_scaled_orth_r2,
         "vel_orth_r2": vel_orth_r2,
+        "vel_subspace_orth_r2": vel_subspace_orth_r2,
         "nuis_frac": nuis_frac,
     }
 
@@ -295,6 +348,10 @@ def train_run(
         encoder = MLPEncoder(8, 128, 4).to(device)
         model = None
         opt = torch.optim.AdamW(encoder.parameters(), lr=lr, weight_decay=1e-4)
+    elif method == "lewm_2frame":
+        model = LeWorldModel2Frame(hidden=128).to(device)
+        encoder = model.encoder
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     elif method == "aijepa_1frame":
         model = FirstOrderAIJEPA1Frame(hidden=128).to(device)
         encoder = model.encoder
@@ -324,6 +381,11 @@ def train_run(
             h0 = encoder(torch.cat([batch["x_prev"], batch["x_curr"]], dim=-1))
             h1 = encoder(torch.cat([batch["x_curr"], batch["x_next"]], dim=-1))
             loss = F.mse_loss(h1, h0) + 0.5 * sigreg_loss(h0)
+        elif method == "lewm_2frame":
+            assert isinstance(model, LeWorldModel2Frame)
+            loss = model.forward_loss(
+                batch["x_prev"], batch["x_curr"], batch["x_next"], batch["a_curr"]
+            )
         elif method == "aijepa_1frame":
             assert model is not None
             loss = model.forward_loss(batch["x_curr"], batch["x_next"], batch["a_curr"], delta=delta)
@@ -357,7 +419,7 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Second-Order Ablation | device={device} | seeds={args.seeds} | steps={args.steps}")
 
-    methods = ["lejepa_1frame", "lejepa_2frame", "aijepa_1frame", "aijepa_2frame"]
+    methods = ["lejepa_1frame", "lejepa_2frame", "lewm_2frame", "aijepa_1frame", "aijepa_2frame"]
     summary: Dict[str, Dict[str, float]] = {}
 
     for method in methods:
@@ -374,7 +436,17 @@ def main() -> None:
             for s in args.seeds
         ]
         agg: Dict[str, float] = {}
-        for key in ["pos_lin_r2", "pos_orth_r2", "vel_lin_r2", "vel_orth_r2", "nuis_frac"]:
+        for key in [
+            "pos_lin_r2",
+            "pos_scaled_orth_r2",
+            "pos_orth_r2",
+            "pos_subspace_orth_r2",
+            "vel_lin_r2",
+            "vel_scaled_orth_r2",
+            "vel_orth_r2",
+            "vel_subspace_orth_r2",
+            "nuis_frac",
+        ]:
             vals = [r[key] for r in runs]
             agg[f"{key}_mean"] = float(np.mean(vals))
             agg[f"{key}_std"] = float(np.std(vals))
@@ -382,8 +454,10 @@ def main() -> None:
         print(
             f"{method:14s} | "
             f"Pos Lin={agg['pos_lin_r2_mean']:.4f}±{agg['pos_lin_r2_std']:.4f} | "
+            f"Pos ScOrth={agg['pos_scaled_orth_r2_mean']:.4f}±{agg['pos_scaled_orth_r2_std']:.4f} | "
             f"Pos Orth={agg['pos_orth_r2_mean']:.4f}±{agg['pos_orth_r2_std']:.4f} | "
             f"Vel Lin={agg['vel_lin_r2_mean']:.4f}±{agg['vel_lin_r2_std']:.4f} | "
+            f"Vel ScOrth={agg['vel_scaled_orth_r2_mean']:.4f}±{agg['vel_scaled_orth_r2_std']:.4f} | "
             f"Vel Orth={agg['vel_orth_r2_mean']:.4f}±{agg['vel_orth_r2_std']:.4f} | "
             f"Nuis={agg['nuis_frac_mean']:.4f}±{agg['nuis_frac_std']:.4f}"
         )

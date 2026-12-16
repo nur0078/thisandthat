@@ -1,0 +1,1197 @@
+{
+  "decision_gate": {
+    "verdict": "FAIL",
+    "rule": "PASS iff AI-JEPA strictly improves 5-seed mean cross_room success_rate AND strictly lowers 5-seed mean cross_room final_dist over LeWorldModel in BOTH state_ego and pixel_ego.",
+    "checks": {
+      "state_ego": {
+        "aijepa_cross_success": 0.7800000071525574,
+        "lewm_cross_success": 0.7800000190734864,
+        "success_improved": false,
+        "aijepa_cross_final_dist": 0.1516055092215538,
+        "lewm_cross_final_dist": 0.15284164398908615,
+        "final_dist_lowered": true,
+        "regime_pass": false
+      },
+      "pixel_ego": {
+        "aijepa_cross_success": 0.7399999976158143,
+        "lewm_cross_success": 0.0,
+        "success_improved": true,
+        "aijepa_cross_final_dist": 0.18075411319732665,
+        "lewm_cross_final_dist": 0.9818768739700318,
+        "final_dist_lowered": true,
+        "regime_pass": true
+      }
+    }
+  },
+  "regimes": {
+    "state_allo": {
+      "lewm": {
+        "repr": {
+          "lin_r2_mean": 0.9720294176135009,
+          "lin_r2_std": 0.012563373518457639,
+          "scaled_orth_r2_mean": 0.9695924282073974,
+          "scaled_orth_r2_std": 0.012054756586649767,
+          "orth_r2_mean": -0.6358807325363159,
+          "orth_r2_std": 0.05207510672200208,
+          "nuis_frac_mean": 1.987210336925052e-06,
+          "nuis_frac_std": 2.9696766936652196e-07
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.8800000309944153,
+            "success_rate_std": 0.04000000953674317,
+            "final_dist_mean": 0.09573357403278351,
+            "final_dist_std": 0.02814856906474332,
+            "min_dist_mean": 0.07984499260783195,
+            "min_dist_std": 0.030314304747666256,
+            "wall_hit_frac_mean": 0.1191111147403717,
+            "wall_hit_frac_std": 0.035047762954060854
+          },
+          "cross_room": {
+            "success_rate_mean": 0.7600000143051148,
+            "success_rate_std": 0.07999999523162842,
+            "final_dist_mean": 0.17013387233018876,
+            "final_dist_std": 0.05888351828562248,
+            "min_dist_mean": 0.15656898617744447,
+            "min_dist_std": 0.06085816258412977,
+            "wall_hit_frac_mean": 0.2382222294807434,
+            "wall_hit_frac_std": 0.07009552590812171
+          },
+          "same_room": {
+            "success_rate_mean": 1.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.021333272755146026,
+            "final_dist_std": 0.0044961957500454786,
+            "min_dist_mean": 0.0031209942884743215,
+            "min_dist_std": 0.0004923142953056398,
+            "wall_hit_frac_mean": 0.0,
+            "wall_hit_frac_std": 0.0
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.9774678548378412,
+              "scaled_orth_r2": 0.9742380976676941,
+              "orth_r2": -0.6704668998718262,
+              "nuis_frac": 1.7541181021892253e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.0625392273068428,
+                "min_dist": 0.0449075885117054,
+                "wall_hit_frac": 0.10333333164453506
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.10484784096479416,
+                "min_dist": 0.08711767941713333,
+                "wall_hit_frac": 0.20666666328907013
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.020230619236826897,
+                "min_dist": 0.002697492716833949,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.9474140429431459,
+              "scaled_orth_r2": 0.9459084868431091,
+              "orth_r2": -0.5325905084609985,
+              "nuis_frac": 2.1371986813168164e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.07642356306314468,
+                "min_dist": 0.05641406774520874,
+                "wall_hit_frac": 0.09666667133569717
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.12296408414840698,
+                "min_dist": 0.10908155888319016,
+                "wall_hit_frac": 0.19333334267139435
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.02988303266465664,
+                "min_dist": 0.0037465847562998533,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.9806161999482081,
+              "scaled_orth_r2": 0.9782547950744629,
+              "orth_r2": -0.664330244064331,
+              "nuis_frac": 2.432135174489678e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.14304280281066895,
+                "min_dist": 0.1303814947605133,
+                "wall_hit_frac": 0.18888889253139496
+              },
+              "cross_room": {
+                "success_rate": 0.6000000238418579,
+                "final_dist": 0.2683374881744385,
+                "min_dist": 0.25819528102874756,
+                "wall_hit_frac": 0.3777777850627899
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01774810627102852,
+                "min_dist": 0.002567692194133997,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.9738683428495978,
+              "scaled_orth_r2": 0.9720228314399719,
+              "orth_r2": -0.6621080636978149,
+              "nuis_frac": 2.0306936910949613e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.10917804390192032,
+                "min_dist": 0.09472785890102386,
+                "wall_hit_frac": 0.1066666767001152
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.20075014233589172,
+                "min_dist": 0.18652880191802979,
+                "wall_hit_frac": 0.2133333534002304
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01760592684149742,
+                "min_dist": 0.0029269177466630936,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.9807806474887113,
+              "scaled_orth_r2": 0.9775379300117493,
+              "orth_r2": -0.6499079465866089,
+              "nuis_frac": 1.5819060355345776e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.08748423308134079,
+                "min_dist": 0.07279395312070847,
+                "wall_hit_frac": 0.10000000149011612
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.15376980602741241,
+                "min_dist": 0.14192160964012146,
+                "wall_hit_frac": 0.20000000298023224
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.021198678761720657,
+                "min_dist": 0.003666284028440714,
+                "wall_hit_frac": 0.0
+              }
+            }
+          }
+        ]
+      },
+      "aijepa": {
+        "repr": {
+          "lin_r2_mean": 0.9997054323804487,
+          "lin_r2_std": 3.307211553158516e-05,
+          "scaled_orth_r2_mean": 0.9996883511543274,
+          "scaled_orth_r2_std": 2.592034884116235e-05,
+          "orth_r2_mean": 0.9995104551315308,
+          "orth_r2_std": 4.104691768046462e-05,
+          "nuis_frac_mean": 2.4690515953651666e-06,
+          "nuis_frac_std": 7.87333365091501e-07
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.8700000286102295,
+            "success_rate_std": 0.04000000953674317,
+            "final_dist_mean": 0.10081924721598626,
+            "final_dist_std": 0.038239925793443014,
+            "min_dist_mean": 0.08867018446326255,
+            "min_dist_std": 0.03772155618624242,
+            "wall_hit_frac_mean": 0.12488889396190643,
+            "wall_hit_frac_std": 0.03587771267730349
+          },
+          "cross_room": {
+            "success_rate_mean": 0.7400000095367432,
+            "success_rate_std": 0.07999999821186149,
+            "final_dist_mean": 0.18376569002866744,
+            "final_dist_std": 0.07451136280809097,
+            "min_dist_mean": 0.1740589216351509,
+            "min_dist_std": 0.07571371727053937,
+            "wall_hit_frac_mean": 0.24977778792381286,
+            "wall_hit_frac_std": 0.07175542535460698
+          },
+          "same_room": {
+            "success_rate_mean": 1.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.017872797511518,
+            "final_dist_std": 0.00505334956790261,
+            "min_dist_mean": 0.0032814473379403353,
+            "min_dist_std": 0.00044728470167563404,
+            "wall_hit_frac_mean": 0.0,
+            "wall_hit_frac_std": 0.0
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.9996560768967009,
+              "scaled_orth_r2": 0.9996528029441833,
+              "orth_r2": 0.9994568228721619,
+              "nuis_frac": 4.036531502966722e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.0582650862634182,
+                "min_dist": 0.04808017238974571,
+                "wall_hit_frac": 0.09888888895511627
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.10374081134796143,
+                "min_dist": 0.09243162721395493,
+                "wall_hit_frac": 0.19777777791023254
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.012789353728294373,
+                "min_dist": 0.003728720126673579,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.9997050819584579,
+              "scaled_orth_r2": 0.9996909499168396,
+              "orth_r2": 0.999483585357666,
+              "nuis_frac": 2.1136401540770852e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.07088674604892731,
+                "min_dist": 0.0558248832821846,
+                "wall_hit_frac": 0.09777777642011642
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.11949560791254044,
+                "min_dist": 0.10866653919219971,
+                "wall_hit_frac": 0.19555555284023285
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.022277874872088432,
+                "min_dist": 0.002983227139338851,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.9996866530808745,
+              "scaled_orth_r2": 0.9996668100357056,
+              "orth_r2": 0.9995372295379639,
+              "nuis_frac": 2.195067976974612e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.14533963799476624,
+                "min_dist": 0.130074605345726,
+                "wall_hit_frac": 0.1900000125169754
+              },
+              "cross_room": {
+                "success_rate": 0.6000000238418579,
+                "final_dist": 0.26530563831329346,
+                "min_dist": 0.25691238045692444,
+                "wall_hit_frac": 0.3800000250339508
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.025373641401529312,
+                "min_dist": 0.0032368504907935858,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.9997526164627584,
+              "scaled_orth_r2": 0.9997239708900452,
+              "orth_r2": 0.999573826789856,
+              "nuis_frac": 2.02335410126886e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.8500000238418579,
+                "final_dist": 0.14820542931556702,
+                "min_dist": 0.13755583763122559,
+                "wall_hit_frac": 0.13777779042720795
+              },
+              "cross_room": {
+                "success_rate": 0.699999988079071,
+                "final_dist": 0.28074514865875244,
+                "min_dist": 0.2724756896495819,
+                "wall_hit_frac": 0.2755555808544159
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.015665685757994652,
+                "min_dist": 0.002635971875861287,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.9997267335034523,
+              "scaled_orth_r2": 0.9997072219848633,
+              "orth_r2": 0.9995008111000061,
+              "nuis_frac": 1.976664241538553e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.0813993364572525,
+                "min_dist": 0.07181542366743088,
+                "wall_hit_frac": 0.10000000149011612
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.1495412439107895,
+                "min_dist": 0.13980837166309357,
+                "wall_hit_frac": 0.20000000298023224
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.013257431797683239,
+                "min_dist": 0.0038224670570343733,
+                "wall_hit_frac": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "state_ego": {
+      "lewm": {
+        "repr": {
+          "lin_r2_mean": 0.9826744002063043,
+          "lin_r2_std": 0.004690599871028399,
+          "scaled_orth_r2_mean": 0.9788184762001038,
+          "scaled_orth_r2_std": 0.0049768902062359505,
+          "orth_r2_mean": -0.6726198673248291,
+          "orth_r2_std": 0.009418561881006893,
+          "nuis_frac_mean": 2.549043661117343e-06,
+          "nuis_frac_std": 3.1375884106246593e-07
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.8900000214576721,
+            "success_rate_std": 0.04898979193564786,
+            "final_dist_mean": 0.08627435863018036,
+            "final_dist_std": 0.03134983423934892,
+            "min_dist_mean": 0.07072382867336273,
+            "min_dist_std": 0.03178921175734523,
+            "wall_hit_frac_mean": 0.11244444698095321,
+            "wall_hit_frac_std": 0.04519040809751795
+          },
+          "cross_room": {
+            "success_rate_mean": 0.7800000190734864,
+            "success_rate_std": 0.09797959117133724,
+            "final_dist_mean": 0.15284164398908615,
+            "final_dist_std": 0.062200813809755735,
+            "min_dist_mean": 0.1381177067756653,
+            "min_dist_std": 0.06325256274570423,
+            "wall_hit_frac_mean": 0.22488889396190642,
+            "wall_hit_frac_std": 0.0903808161950359
+          },
+          "same_room": {
+            "success_rate_mean": 1.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.01970707215368748,
+            "final_dist_std": 0.0027025312612823666,
+            "min_dist_mean": 0.0033299445640295744,
+            "min_dist_std": 0.00043055745006181825,
+            "wall_hit_frac_mean": 0.0,
+            "wall_hit_frac_std": 0.0
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.9809760642409623,
+              "scaled_orth_r2": 0.978548526763916,
+              "orth_r2": -0.6725516319274902,
+              "nuis_frac": 2.566296021104654e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.059619784355163574,
+                "min_dist": 0.04473547264933586,
+                "wall_hit_frac": 0.10555555671453476
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.10176559537649155,
+                "min_dist": 0.08678366243839264,
+                "wall_hit_frac": 0.21111111342906952
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.017473969608545303,
+                "min_dist": 0.0026872740127146244,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.9782362031872269,
+              "scaled_orth_r2": 0.9717524647712708,
+              "orth_r2": -0.6876857280731201,
+              "nuis_frac": 2.3883666530272816e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.07280607521533966,
+                "min_dist": 0.0559375062584877,
+                "wall_hit_frac": 0.09777777642011642
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.120999276638031,
+                "min_dist": 0.1088758111000061,
+                "wall_hit_frac": 0.19555555284023285
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.02461286447942257,
+                "min_dist": 0.00299920910038054,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.9827818442221912,
+              "scaled_orth_r2": 0.9792917966842651,
+              "orth_r2": -0.6668963432312012,
+              "nuis_frac": 3.1488231455861813e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.14609412848949432,
+                "min_dist": 0.13158777356147766,
+                "wall_hit_frac": 0.1966666728258133
+              },
+              "cross_room": {
+                "success_rate": 0.6000000238418579,
+                "final_dist": 0.2717660665512085,
+                "min_dist": 0.25927814841270447,
+                "wall_hit_frac": 0.3933333456516266
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.02042217366397381,
+                "min_dist": 0.0038973779883235693,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.9798050600550873,
+              "scaled_orth_r2": 0.977246105670929,
+              "orth_r2": -0.6595923900604248,
+              "nuis_frac": 2.2873773750575073e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.949999988079071,
+                "final_dist": 0.06524980068206787,
+                "min_dist": 0.04944240674376488,
+                "wall_hit_frac": 0.06000000238418579
+              },
+              "cross_room": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.11326582729816437,
+                "min_dist": 0.09534482657909393,
+                "wall_hit_frac": 0.12000000476837158
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01723378710448742,
+                "min_dist": 0.003539989236742258,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.9915728293260535,
+              "scaled_orth_r2": 0.9872534871101379,
+              "orth_r2": -0.6763732433319092,
+              "nuis_frac": 2.3543551108110907e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.08760200440883636,
+                "min_dist": 0.07191598415374756,
+                "wall_hit_frac": 0.10222222656011581
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.15641145408153534,
+                "min_dist": 0.14030608534812927,
+                "wall_hit_frac": 0.20444445312023163
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.018792565912008286,
+                "min_dist": 0.0035258724819868803,
+                "wall_hit_frac": 0.0
+              }
+            }
+          }
+        ]
+      },
+      "aijepa": {
+        "repr": {
+          "lin_r2_mean": 0.9994809208789931,
+          "lin_r2_std": 0.00020637617954651928,
+          "scaled_orth_r2_mean": 0.9993667840957642,
+          "scaled_orth_r2_std": 0.0003266554532682339,
+          "orth_r2_mean": 0.9991362452507019,
+          "orth_r2_std": 0.000389859682113084,
+          "nuis_frac_mean": 2.422951801562886e-06,
+          "nuis_frac_std": 6.105310538447978e-07
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.8900000333786011,
+            "success_rate_std": 0.02000000476837158,
+            "final_dist_mean": 0.08550384640693665,
+            "final_dist_std": 0.016648369288969175,
+            "min_dist_mean": 0.07091491818428039,
+            "min_dist_std": 0.017017462387667666,
+            "wall_hit_frac_mean": 0.11088889092206955,
+            "wall_hit_frac_std": 0.024153827990690276
+          },
+          "cross_room": {
+            "success_rate_mean": 0.7800000071525574,
+            "success_rate_std": 0.04000000953674317,
+            "final_dist_mean": 0.1516055092215538,
+            "final_dist_std": 0.03296780655355745,
+            "min_dist_mean": 0.13844675570726395,
+            "min_dist_std": 0.034158199189852544,
+            "wall_hit_frac_mean": 0.2217777818441391,
+            "wall_hit_frac_std": 0.04830765598138055
+          },
+          "same_room": {
+            "success_rate_mean": 1.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.019402187690138815,
+            "final_dist_std": 0.0028243765239514373,
+            "min_dist_mean": 0.0033830822911113502,
+            "min_dist_std": 0.00038547166937367397,
+            "wall_hit_frac_mean": 0.0,
+            "wall_hit_frac_std": 0.0
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.9996014702140641,
+              "scaled_orth_r2": 0.9995797276496887,
+              "orth_r2": 0.9993429183959961,
+              "nuis_frac": 3.5173186228344666e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.0639871284365654,
+                "min_dist": 0.04778103157877922,
+                "wall_hit_frac": 0.10000000149011612
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.11215245723724365,
+                "min_dist": 0.09205704927444458,
+                "wall_hit_frac": 0.20000000298023224
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.015821808949112892,
+                "min_dist": 0.003505019238218665,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.9990699443122562,
+              "scaled_orth_r2": 0.9987161755561829,
+              "orth_r2": 0.998360812664032,
+              "nuis_frac": 2.5475319372427426e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.07092861086130142,
+                "min_dist": 0.056438516825437546,
+                "wall_hit_frac": 0.09555555880069733
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.1178610697388649,
+                "min_dist": 0.10902903228998184,
+                "wall_hit_frac": 0.19111111760139465
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.0239961426705122,
+                "min_dist": 0.003848017891868949,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.9995987877750739,
+              "scaled_orth_r2": 0.999525249004364,
+              "orth_r2": 0.999396562576294,
+              "nuis_frac": 2.3314739217608416e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.8500000238418579,
+                "final_dist": 0.10376665741205215,
+                "min_dist": 0.08682485669851303,
+                "wall_hit_frac": 0.15888889133930206
+              },
+              "cross_room": {
+                "success_rate": 0.699999988079071,
+                "final_dist": 0.18768209218978882,
+                "min_dist": 0.17072641849517822,
+                "wall_hit_frac": 0.3177777826786041
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01985122077167034,
+                "min_dist": 0.0029232946690171957,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.9995479576462567,
+              "scaled_orth_r2": 0.99952632188797,
+              "orth_r2": 0.9992730021476746,
+              "nuis_frac": 1.8016828107834826e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.10485788434743881,
+                "min_dist": 0.0921248346567154,
+                "wall_hit_frac": 0.09666667133569717
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.1895134449005127,
+                "min_dist": 0.18054774403572083,
+                "wall_hit_frac": 0.19333334267139435
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.02020234242081642,
+                "min_dist": 0.0037019194569438696,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.9995864444473144,
+              "scaled_orth_r2": 0.9994864463806152,
+              "orth_r2": 0.9993079304695129,
+              "nuis_frac": 1.916751715192895e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.08397895097732544,
+                "min_dist": 0.07140535116195679,
+                "wall_hit_frac": 0.10333333164453506
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.15081848204135895,
+                "min_dist": 0.13987353444099426,
+                "wall_hit_frac": 0.20666666328907013
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01713942363858223,
+                "min_dist": 0.002937160199508071,
+                "wall_hit_frac": 0.0
+              }
+            }
+          }
+        ]
+      }
+    },
+    "pixel_ego": {
+      "lewm": {
+        "repr": {
+          "lin_r2_mean": 0.10337034105891785,
+          "lin_r2_std": 0.07518938750532948,
+          "scaled_orth_r2_mean": 0.08012456893920898,
+          "scaled_orth_r2_std": 0.0637056287205134,
+          "orth_r2_mean": 2.1851062774658204e-05,
+          "orth_r2_std": 1.0901596651364687e-05,
+          "nuis_frac_mean": 0.71959141243359,
+          "nuis_frac_std": 0.19285152171987685
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.020000000298023225,
+            "success_rate_std": 0.024494897792834196,
+            "final_dist_mean": 0.8848313689231873,
+            "final_dist_std": 0.13970502849473154,
+            "min_dist_mean": 0.7466360688209533,
+            "min_dist_std": 0.0699427183053167,
+            "wall_hit_frac_mean": 0.1091111145913601,
+            "wall_hit_frac_std": 0.13213984871300485
+          },
+          "cross_room": {
+            "success_rate_mean": 0.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.9818768739700318,
+            "final_dist_std": 0.2325960170148021,
+            "min_dist_mean": 0.8984516263008118,
+            "min_dist_std": 0.168550317064319,
+            "wall_hit_frac_mean": 0.1302222236059606,
+            "wall_hit_frac_std": 0.1549677741777747
+          },
+          "same_room": {
+            "success_rate_mean": 0.04000000059604645,
+            "success_rate_std": 0.04898979558566839,
+            "final_dist_mean": 0.787785804271698,
+            "final_dist_std": 0.056262679855725396,
+            "min_dist_mean": 0.5948204874992371,
+            "min_dist_std": 0.046249615474643,
+            "wall_hit_frac_mean": 0.08800000194460153,
+            "wall_hit_frac_std": 0.11152456595954857
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.11458926389974633,
+              "scaled_orth_r2": 0.09899979829788208,
+              "orth_r2": 2.4020671844482422e-05,
+              "nuis_frac": 0.6411731006346276
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.05000000074505806,
+                "final_dist": 1.1535630226135254,
+                "min_dist": 0.8790775537490845,
+                "wall_hit_frac": 0.371111124753952
+              },
+              "cross_room": {
+                "success_rate": 0.0,
+                "final_dist": 1.4133727550506592,
+                "min_dist": 1.1929889917373657,
+                "wall_hit_frac": 0.4355555474758148
+              },
+              "same_room": {
+                "success_rate": 0.10000000149011612,
+                "final_dist": 0.8937532305717468,
+                "min_dist": 0.5651659965515137,
+                "wall_hit_frac": 0.30666667222976685
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.06695205310565344,
+              "scaled_orth_r2": 0.03345143795013428,
+              "orth_r2": 1.6808509826660156e-05,
+              "nuis_frac": 0.8654735954158126
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.05000000074505806,
+                "final_dist": 0.7622205018997192,
+                "min_dist": 0.6774930357933044,
+                "wall_hit_frac": 0.03222222253680229
+              },
+              "cross_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.7697691917419434,
+                "min_dist": 0.7274621725082397,
+                "wall_hit_frac": 0.06222222372889519
+              },
+              "same_room": {
+                "success_rate": 0.10000000149011612,
+                "final_dist": 0.7546718120574951,
+                "min_dist": 0.6275238394737244,
+                "wall_hit_frac": 0.002222222276031971
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.09071448880275612,
+              "scaled_orth_r2": 0.0716751217842102,
+              "orth_r2": 2.5153160095214844e-05,
+              "nuis_frac": 0.7857685037850535
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.0,
+                "final_dist": 0.8803547024726868,
+                "min_dist": 0.7434141039848328,
+                "wall_hit_frac": 0.06000000238418579
+              },
+              "cross_room": {
+                "success_rate": 0.0,
+                "final_dist": 1.0229476690292358,
+                "min_dist": 0.9686874747276306,
+                "wall_hit_frac": 0.08888889849185944
+              },
+              "same_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.7377616167068481,
+                "min_dist": 0.5181409120559692,
+                "wall_hit_frac": 0.031111111864447594
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.2361803116405622,
+              "scaled_orth_r2": 0.1905224323272705,
+              "orth_r2": 3.826618194580078e-05,
+              "nuis_frac": 0.38331022590666786
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.0,
+                "final_dist": 0.8259629607200623,
+                "min_dist": 0.7293147444725037,
+                "wall_hit_frac": 0.017777778208255768
+              },
+              "cross_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.8947746157646179,
+                "min_dist": 0.8358179330825806,
+                "wall_hit_frac": 0.0066666672937572
+              },
+              "same_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.7571513056755066,
+                "min_dist": 0.622811496257782,
+                "wall_hit_frac": 0.028888890519738197
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.008415587845871153,
+              "scaled_orth_r2": 0.0059740543365478516,
+              "orth_r2": 5.0067901611328125e-06,
+              "nuis_frac": 0.922231636425788
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.0,
+                "final_dist": 0.8020556569099426,
+                "min_dist": 0.7038809061050415,
+                "wall_hit_frac": 0.06444444507360458
+              },
+              "cross_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.8085201382637024,
+                "min_dist": 0.7673015594482422,
+                "wall_hit_frac": 0.057777781039476395
+              },
+              "same_room": {
+                "success_rate": 0.0,
+                "final_dist": 0.7955910563468933,
+                "min_dist": 0.640460193157196,
+                "wall_hit_frac": 0.07111111283302307
+              }
+            }
+          }
+        ]
+      },
+      "aijepa": {
+        "repr": {
+          "lin_r2_mean": 0.9999114716205828,
+          "lin_r2_std": 2.4040832066403927e-05,
+          "scaled_orth_r2_mean": 0.9998703002929688,
+          "scaled_orth_r2_std": 1.7068464174024026e-05,
+          "orth_r2_mean": 0.9996278643608093,
+          "orth_r2_std": 4.11967125537529e-05,
+          "nuis_frac_mean": 7.3010748543387114e-06,
+          "nuis_frac_std": 1.0457098672244115e-06
+        },
+        "planning": {
+          "all": {
+            "success_rate_mean": 0.8700000286102295,
+            "success_rate_std": 0.02449490326787042,
+            "final_dist_mean": 0.100954370200634,
+            "final_dist_std": 0.028003956336438762,
+            "min_dist_mean": 0.0844505935907364,
+            "min_dist_std": 0.028713122412468293,
+            "wall_hit_frac_mean": 0.12844444960355758,
+            "wall_hit_frac_std": 0.025854292737851985
+          },
+          "cross_room": {
+            "success_rate_mean": 0.7399999976158143,
+            "success_rate_std": 0.04898980653574084,
+            "final_dist_mean": 0.18075411319732665,
+            "final_dist_std": 0.05874607511462532,
+            "min_dist_mean": 0.16568538695573806,
+            "min_dist_std": 0.05706539487340398,
+            "wall_hit_frac_mean": 0.25688889920711516,
+            "wall_hit_frac_std": 0.05170858547570397
+          },
+          "same_room": {
+            "success_rate_mean": 1.0,
+            "success_rate_std": 0.0,
+            "final_dist_mean": 0.02115462124347687,
+            "final_dist_std": 0.0045119432108713334,
+            "min_dist_mean": 0.003215806046500802,
+            "min_dist_std": 0.0007882918414700106,
+            "wall_hit_frac_mean": 0.0,
+            "wall_hit_frac_std": 0.0
+          }
+        },
+        "per_seed": [
+          {
+            "seed": 0,
+            "repr": {
+              "lin_r2": 0.9998816611788517,
+              "scaled_orth_r2": 0.9998714923858643,
+              "orth_r2": 0.9995919466018677,
+              "nuis_frac": 8.555200334570664e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.8500000238418579,
+                "final_dist": 0.08691241592168808,
+                "min_dist": 0.06911742687225342,
+                "wall_hit_frac": 0.14222222566604614
+              },
+              "cross_room": {
+                "success_rate": 0.699999988079071,
+                "final_dist": 0.1510685682296753,
+                "min_dist": 0.13540467619895935,
+                "wall_hit_frac": 0.2844444513320923
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.022756259888410568,
+                "min_dist": 0.0028301766142249107,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 1,
+            "repr": {
+              "lin_r2": 0.999915547445303,
+              "scaled_orth_r2": 0.9998894929885864,
+              "orth_r2": 0.9996569752693176,
+              "nuis_frac": 6.667798123482701e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.07666706293821335,
+                "min_dist": 0.05673852562904358,
+                "wall_hit_frac": 0.09555555880069733
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.12538151443004608,
+                "min_dist": 0.10946439951658249,
+                "wall_hit_frac": 0.19111111760139465
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.027952611446380615,
+                "min_dist": 0.004012662917375565,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 2,
+            "repr": {
+              "lin_r2": 0.9999380234843122,
+              "scaled_orth_r2": 0.9998566508293152,
+              "orth_r2": 0.9995860457420349,
+              "nuis_frac": 5.772857802530469e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.8500000238418579,
+                "final_dist": 0.10303101688623428,
+                "min_dist": 0.08670169860124588,
+                "wall_hit_frac": 0.1644444465637207
+              },
+              "cross_room": {
+                "success_rate": 0.699999988079071,
+                "final_dist": 0.18327319622039795,
+                "min_dist": 0.17051266133785248,
+                "wall_hit_frac": 0.3288888931274414
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.02278883196413517,
+                "min_dist": 0.0028907423838973045,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 3,
+            "repr": {
+              "lin_r2": 0.9998857727042707,
+              "scaled_orth_r2": 0.9998459815979004,
+              "orth_r2": 0.9996108412742615,
+              "nuis_frac": 7.1437886631998246e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.8500000238418579,
+                "final_dist": 0.1542418748140335,
+                "min_dist": 0.13862638175487518,
+                "wall_hit_frac": 0.13777779042720795
+              },
+              "cross_room": {
+                "success_rate": 0.699999988079071,
+                "final_dist": 0.2923637330532074,
+                "min_dist": 0.2730279266834259,
+                "wall_hit_frac": 0.2755555808544159
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.01611998677253723,
+                "min_dist": 0.004224853124469519,
+                "wall_hit_frac": 0.0
+              }
+            }
+          },
+          {
+            "seed": 4,
+            "repr": {
+              "lin_r2": 0.9999363532901762,
+              "scaled_orth_r2": 0.9998878836631775,
+              "orth_r2": 0.9996935129165649,
+              "nuis_frac": 8.3657293479099e-06
+            },
+            "planning": {
+              "all": {
+                "success_rate": 0.9000000357627869,
+                "final_dist": 0.0839194804430008,
+                "min_dist": 0.07106893509626389,
+                "wall_hit_frac": 0.10222222656011581
+              },
+              "cross_room": {
+                "success_rate": 0.800000011920929,
+                "final_dist": 0.15168355405330658,
+                "min_dist": 0.14001727104187012,
+                "wall_hit_frac": 0.20444445312023163
+              },
+              "same_room": {
+                "success_rate": 1.0,
+                "final_dist": 0.016155416145920753,
+                "min_dist": 0.0021205951925367117,
+                "wall_hit_frac": 0.0
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "config": {
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "state_steps": 1500,
+    "pixel_steps": 1000,
+    "delta": 0.08,
+    "horizon": 12,
+    "t_ep": 45,
+    "out": "results/tworoom_planning.json"
+  },
+  "device": "cuda",
+  "elapsed_sec": 339.63
+}

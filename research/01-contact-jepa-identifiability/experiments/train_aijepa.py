@@ -265,6 +265,29 @@ class AIJEPAModel(nn.Module):
         return F.mse_loss(vel_pred, vel_obs, reduction="mean")
 
 
+class LeWorldModel(nn.Module):
+    """Action-conditioned LeWorldModel baseline: encoder + 2-layer SiLU residual predictor + SIGReg."""
+
+    def __init__(self, in_dim: int = 4, hidden: int = 128, out_dim: int = 2, act_dim: int = 2):
+        super().__init__()
+        self.encoder = MLPEncoder(in_dim, hidden, out_dim)
+        self.predictor = nn.Sequential(
+            nn.Linear(out_dim + act_dim, hidden),
+            nn.SiLU(),
+            nn.Linear(hidden, hidden),
+            nn.SiLU(),
+            nn.Linear(hidden, out_dim),
+        )
+
+    def forward_loss(self, x0: torch.Tensor, x1: torch.Tensor, a: torch.Tensor) -> torch.Tensor:
+        h0 = self.encoder(x0)
+        h1 = self.encoder(x1)
+        h1_pred = h0 + self.predictor(torch.cat([h0, a], dim=-1))
+        loss_pred = F.mse_loss(h1_pred, h1)
+        loss_reg = 0.5 * 0.5 * (sigreg_loss(h0) + sigreg_loss(h1))
+        return loss_pred + loss_reg
+
+
 def sigreg_loss(h: torch.Tensor, n_slices: int = 32) -> torch.Tensor:
     """Sliced Isotropic Gaussian Regularizer (Epps-Pulley CF matching to N(0, I_2))."""
     device = h.device
@@ -309,6 +332,18 @@ def fit_orthogonal_procrustes(z: np.ndarray, h: np.ndarray) -> Tuple[np.ndarray,
     return Q, b
 
 
+def compute_scaled_orth_r2(z: np.ndarray, h: np.ndarray) -> float:
+    """Optimal isotropic scale + semi-orthogonal Procrustes R^2 (SPEC Section 4.1)."""
+    zc = z - z.mean(axis=0)
+    hc = h - h.mean(axis=0)
+    ss_tot_z = float(np.sum(zc ** 2))
+    U, S, Vt = np.linalg.svd(hc.T @ zc, full_matrices=False)
+    P = U @ Vt
+    h_proj = hc @ P
+    s_star = float(np.sum(S) / max(float(np.sum(h_proj ** 2)), 1e-12))
+    return float(1.0 - np.sum((zc - s_star * h_proj) ** 2) / max(ss_tot_z, 1e-12))
+
+
 @torch.no_grad()
 def evaluate_encoder(
     encoder: nn.Module,
@@ -334,7 +369,8 @@ def evaluate_encoder(
     ss_tot_z = np.sum((z_np - z_np.mean(axis=0)) ** 2)
     lin_r2 = float(1.0 - ss_res_lin / ss_tot_z)
 
-    # 2. Exact Unit-Scale Orthogonal Procrustes R^2 (c = 1)
+    # 2. Optimal-Scale and Unit-Scale Orthogonal Procrustes R^2
+    scaled_orth_r2 = compute_scaled_orth_r2(z_np, h_np)
     Q, b = fit_orthogonal_procrustes(z_np, h_np)
     h_pred = z_np @ Q.T + b
     map_err = float(np.mean(np.sum((h_np - h_pred) ** 2, axis=1)))
@@ -383,6 +419,7 @@ def evaluate_encoder(
 
     return {
         "lin_r2": lin_r2,
+        "scaled_orth_r2": scaled_orth_r2,
         "orth_r2": orth_r2,
         "cond_num": cond_num,
         "nuis_frac": nuis_frac,
@@ -413,12 +450,16 @@ def train_single_run(
     np.random.seed(seed)
 
     renderer = NonlinearRenderer(device=device, seed=seed)
-    egocentric = method in {"aijepa_ego", "aijepa_no_orth", "aijepa_mse"}
+    egocentric = method in {"aijepa_ego", "aijepa_no_orth", "aijepa_mse", "lewm"}
 
     if method in {"lejepa", "whiten"}:
         encoder = MLPEncoder(4, 128, 2).to(device)
         opt = torch.optim.AdamW(encoder.parameters(), lr=lr, weight_decay=1e-4)
         model = None
+    elif method == "lewm":
+        model = LeWorldModel(in_dim=4, hidden=128, out_dim=2, act_dim=2).to(device)
+        encoder = model.encoder
+        opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     else:
         orthogonal_B = method != "aijepa_no_orth"
         model = AIJEPAModel(egocentric=egocentric, orthogonal_B=orthogonal_B, hidden=128).to(device)
@@ -454,6 +495,9 @@ def train_single_run(
             h1 = encoder(batch["x1"])
             loss_align = F.mse_loss(h1, h0)
             loss = loss_align + 0.25 * whiten_loss(h0)
+        elif method == "lewm":
+            assert isinstance(model, LeWorldModel)
+            loss = model.forward_loss(batch["x0"], batch["x1"], batch["a"])
         else:
             assert model is not None
             use_huber = method != "aijepa_mse"
@@ -491,7 +535,7 @@ def main() -> None:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Running on device: {device} | seeds={args.seeds} | steps={args.steps}")
 
-    methods = ["lejepa", "whiten", "aijepa_allo", "aijepa_ego"]
+    methods = ["lejepa", "whiten", "lewm", "aijepa_allo", "aijepa_ego"]
     if args.ablations:
         methods += ["aijepa_no_orth", "aijepa_mse"]
 
@@ -528,7 +572,7 @@ def main() -> None:
                     fjm_trace = trace
 
                 # Save seed-0 embeddings for publication figures
-                if seed == args.seeds[0] and method in {"lejepa", "whiten", "aijepa_ego"}:
+                if seed == args.seeds[0] and method in {"lejepa", "whiten", "lewm", "aijepa_ego"}:
                     with torch.no_grad():
                         torch.manual_seed(42)
                         z_plot = sample_domain(domain, 1200, device)
@@ -541,7 +585,7 @@ def main() -> None:
                         saved_embeddings[f"{domain}_{method}_h"] = h_aligned
 
             agg: Dict[str, float] = {}
-            for key in ["lin_r2", "orth_r2", "cond_num", "nuis_frac", "wall_int_jac"]:
+            for key in ["lin_r2", "scaled_orth_r2", "orth_r2", "cond_num", "nuis_frac", "wall_int_jac"]:
                 vals = [r[key] for r in runs]
                 agg[f"{key}_mean"] = float(np.mean(vals))
                 agg[f"{key}_std"] = float(np.std(vals))
@@ -550,7 +594,8 @@ def main() -> None:
             print(
                 f"{method:15s} | "
                 f"Lin R2={agg['lin_r2_mean']:.4f}±{agg['lin_r2_std']:.4f} | "
-                f"Orth R2={agg['orth_r2_mean']:.4f}±{agg['orth_r2_std']:.4f} | "
+                f"Scaled Orth={agg['scaled_orth_r2_mean']:.4f}±{agg['scaled_orth_r2_std']:.4f} | "
+                f"Unit Orth={agg['orth_r2_mean']:.4f}±{agg['orth_r2_std']:.4f} | "
                 f"Cond={agg['cond_num_mean']:.3f}±{agg['cond_num_std']:.3f} | "
                 f"Nuis={agg['nuis_frac_mean']:.4f}±{agg['nuis_frac_std']:.4f} | "
                 f"Wall/Int={agg['wall_int_jac_mean']:.3f}±{agg['wall_int_jac_std']:.3f}"

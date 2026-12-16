@@ -2,15 +2,17 @@
 
 Produces:
 - fig1_neumann_wall.pdf      (Theorem 1: Neumann boundary wall collapse & energy gap)
-- fig2_helmholtz_curl.pdf    (Theorem 2: Contact triangle curl flow & strict descent)
-- fig3_latent_embeddings.pdf (Theorem 3: Learned latent embeddings, requires results/embeddings.npz)
-- fig4_fjm_trace.pdf         (Theorem 4: Empirical FJM rigidity trace, requires results/benchmark_results.json)
+- fig2_helmholtz_curl.pdf    (Theorem 2: Contact triangle curl flow, t=0.4 descent, & lag sign flip / c_2(t) > 0)
+- fig3_latent_embeddings.pdf (Theorem 3: Learned latent embeddings incl. LeWorldModel)
+- fig4_fjm_trace.pdf         (Theorem 4: Empirical FJM rigidity trace)
+- fig5_tworoom_planning.pdf  (R4 Gate: Two-Room representation & cross-room planning across State vs Pixels)
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -25,11 +27,11 @@ def set_pub_style() -> None:
         {
             "font.family": "serif",
             "font.size": 10,
-            "axes.titlesize": 11,
-            "axes.labelsize": 10,
-            "legend.fontsize": 8.5,
-            "xtick.labelsize": 9,
-            "ytick.labelsize": 9,
+            "axes.titlesize": 10.5,
+            "axes.labelsize": 9.5,
+            "legend.fontsize": 8.0,
+            "xtick.labelsize": 8.5,
+            "ytick.labelsize": 8.5,
             "axes.spines.top": False,
             "axes.spines.right": False,
             "figure.dpi": 150,
@@ -47,7 +49,6 @@ def save_fig(fig: plt.Figure, out_dir: Path, stem: str) -> None:
 
 def make_fig1_neumann_wall(out_dir: Path) -> None:
     """Left: phi_1(z) vs whitened linear z on [-1, 1] (OU). Right: gap vs width L."""
-    # Solve P1 FEM on [-1, 1] for Truncated Gaussian OU
     L = 1.0
     N = 400
     xs = np.linspace(-L, L, N + 1)
@@ -67,13 +68,11 @@ def make_fig1_neumann_wall(out_dir: Path) -> None:
     phi1 = evecs[:, 1]
     if phi1[-1] < 0:
         phi1 = -phi1
-    # Normalize under M to unit variance
     phi1 = phi1 / np.sqrt(float(phi1 @ (M @ phi1)))
 
     var_z, _, _, _, _ = solve_neumann_ou(L, N=N, V_type="ou")
     z_tilde = xs / np.sqrt(var_z)
 
-    # Sweep L (matching verify_theorems.py N=400)
     Ls = np.linspace(0.5, 3.0, 16)
     gaps = []
     slopes = []
@@ -82,7 +81,7 @@ def make_fig1_neumann_wall(out_dir: Path) -> None:
         gaps.append(gap)
         slopes.append(slope_ratio)
 
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.3))
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.3))
 
     ax = axes[0]
     ax.plot(xs, z_tilde, "--", color="#555555", lw=1.8, label=r"Linear $\tilde{z}$ ($\tilde{z}'(\pm L) \neq 0$)")
@@ -120,13 +119,16 @@ def make_fig1_neumann_wall(out_dir: Path) -> None:
     save_fig(fig, out_dir, "fig1_neumann_wall")
 
 
-def make_fig2_helmholtz_curl(out_dir: Path) -> None:
-    """Left: divergence-free vector field v = grad^perp psi on contact triangle.
-    Right: Alignment loss delta Delta L_t(eps) < 0 via Duffy quadrature.
+def make_fig2_helmholtz_curl(results_dir: Path, out_dir: Path) -> None:
+    """3-panel Theorem 2 figure:
+    Left:   divergence-free vector field v_triangle = grad^perp psi_triangle on Omega_triangle.
+    Middle: exact measure-preserving loss descent Delta L_t(h_eps) at t = 0.400.
+    Right:  I_triangle(t) sign flip across t in [0.005, 0.4] vs. non-cancelling c_2(t) > 0
+            and signed localized-bump descent Delta L_t < 0 at t in {0.005, 0.030, 0.050, 0.400}.
     """
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.4))
+    fig, axes = plt.subplots(1, 3, figsize=(12.2, 3.45))
 
-    # Left panel: vector field on Omega_triangle
+    # --- Left panel: curl flow ---
     ax = axes[0]
     g = np.linspace(-0.95, 0.95, 19)
     Z1, Z2 = np.meshgrid(g, g)
@@ -150,12 +152,24 @@ def make_fig2_helmholtz_curl(out_dir: Path) -> None:
     ax.set_ylim(-1.08, 1.08)
     ax.set_xlabel(r"$z_1$")
     ax.set_ylabel(r"$z_2$")
-    ax.set_title(r"Area-Preserving Curl Flow $v = \nabla^\perp \psi$ on $\Omega_\triangle$")
+    ax.set_title(r"Curl Flow $v_\triangle = \nabla^\perp \psi_\triangle$")
     fig.colorbar(q, ax=ax, fraction=0.046, pad=0.04, label=r"$\|v(z)\|_2$")
 
-    # Right panel: Duffy quadrature curve Delta L_t(eps)
+    # --- Middle panel: Duffy quadrature descent at t = 0.4 ---
+    def _fast_rbm_T(z1_v: np.ndarray, z2_v: np.ndarray, W_v: np.ndarray, tc: float, n_modes: int = 200) -> np.ndarray:
+        j = np.arange(1, n_modes + 1, dtype=np.float64)[None, :]  # (1, M)
+        lam = (j * np.pi / 2.0) ** 2
+        w_exp = np.exp(-lam * tc)  # (1, M)
+        phi1 = np.cos(0.5 * (z1_v[:, None] + 1.0) * (j * np.pi))  # (N, M)
+        phi2 = np.cos(0.5 * (z2_v[:, None] + 1.0) * (j * np.pi))  # (N, M)
+        P11 = 0.5 + (phi1 * w_exp) @ phi1.T
+        P22 = 0.5 + (phi2 * w_exp) @ phi2.T
+        P12 = 0.5 + (phi1 * w_exp) @ phi2.T
+        P21 = P12.T
+        return 2.0 * (P11 * P22 + P12 * P21) * W_v[None, :]
+
     t = 0.4
-    Nq = 28
+    Nq = 48
     xi, wi = np.polynomial.legendre.leggauss(Nq)
     u, wu = 0.5 * (xi + 1.0), 0.5 * wi
     U, V = np.meshgrid(u, u, indexing="ij")
@@ -164,11 +178,7 @@ def make_fig2_helmholtz_curl(out_dir: Path) -> None:
     z1 = (-1.0 + 2.0 * U * V).ravel()
     W = (2.0 * U * WU * WV).ravel()
 
-    P11 = rbm_kernel_1d(z1[:, None], z1[None, :], t)
-    P22 = rbm_kernel_1d(z2[:, None], z2[None, :], t)
-    P12 = rbm_kernel_1d(z1[:, None], z2[None, :], t)
-    P21 = rbm_kernel_1d(z2[:, None], z1[None, :], t)
-    Tmat = 2.0 * (P11 * P22 + P12 * P21) * W[None, :]
+    Tmat = _fast_rbm_T(z1, z2, W, t, n_modes=200)
 
     norm0 = np.sum(W * (z1**2 + z2**2))
     L0 = 2.0 * (norm0 - np.sum(W * (z1 * (Tmat @ z1) + z2 * (Tmat @ z2))))
@@ -182,12 +192,74 @@ def make_fig2_helmholtz_curl(out_dir: Path) -> None:
         dLs.append((Le - L0) * 1e4)
 
     ax = axes[1]
-    ax.axhline(0.0, color="#555555", ls="--", lw=1.2)
-    ax.plot(eps_grid, dLs, "-o", ms=4, color="#d62728", lw=2.0)
+    ax.axhline(0.0, color="#555555", ls="--", lw=1.1)
+    ax.plot(eps_grid, dLs, "-o", ms=3.8, color="#d62728", lw=2.0)
     ax.fill_between(eps_grid, dLs, 0.0, where=np.array(dLs) < 0, color="#d62728", alpha=0.12)
     ax.set_xlabel(r"Flow time $\varepsilon$")
     ax.set_ylabel(r"$\Delta \mathcal{L}_t(h_\varepsilon) \times 10^4$")
-    ax.set_title(r"Exact Measure-Preserving Loss Descent ($t=0.4$)")
+    ax.set_title(r"Loss Descent at $t=0.400$ ($\psi_\triangle$)")
+
+    # --- Right panel: I_triangle(t) sign flip & strict c_2(t) > 0 across lags ---
+    ax = axes[2]
+    v1_0, v2_0 = v_field(z1, z2)
+    t_curve = np.geomspace(0.004, 0.45, 25)
+    I_curve = []
+    for tc in t_curve:
+        Tm = _fast_rbm_T(z1, z2, W, float(tc), n_modes=200)
+        Fz1 = Tm @ z1
+        Fz2 = Tm @ z2
+        I_val = 2.0 * float(np.sum(W * (v1_0 * Fz1 + v2_0 * Fz2)))
+        I_curve.append(I_val)
+    I_curve_arr = np.array(I_curve)
+    c2_curve = (math.sqrt(2.0) / (math.pi ** 2)) * np.exp(-(math.pi ** 2) * t_curve) * (
+        1.0 - np.exp(-(math.pi ** 2) * t_curve)
+    )
+
+    ax.axhline(0.0, color="#666666", ls=":", lw=1.1)
+    l1 = ax.plot(t_curve, I_curve_arr, "-", color="#1f77b4", lw=2.0, label=r"$I_\triangle(t)$ (flips sign)")
+    ax.set_xscale("log")
+    ax.set_yscale("symlog", linthresh=1e-8)
+    ax.set_xlabel(r"Lag $t$ (log scale)")
+    ax.set_ylabel(r"First variation $I_\triangle(t)$", color="#1f77b4")
+    ax.tick_params(axis="y", labelcolor="#1f77b4")
+
+    # Overlay exact check lags from verify_theorems.json if present
+    vpath = results_dir / "verify_theorems.json"
+    if vpath.exists():
+        with open(vpath, "r", encoding="utf-8") as f:
+            vdata = json.load(f)
+        checks = vdata.get("theorem_2_lag_checks", [])
+        ts_chk = [row["t"] for row in checks]
+        Is_chk = [row["I_triangle"] for row in checks]
+        neg_m = [val < 0 for val in Is_chk]
+        for ti, Ii, is_neg in zip(ts_chk, Is_chk, neg_m):
+            ax.plot(
+                ti,
+                Ii,
+                "v" if is_neg else "^",
+                ms=6.0,
+                color="#d62728" if is_neg else "#2ca02c",
+                zorder=5,
+            )
+
+    ax2 = ax.twinx()
+    ax2.spines["top"].set_visible(False)
+    l2 = ax2.plot(
+        t_curve,
+        c2_curve * 100.0,
+        "--",
+        color="#ff7f0e",
+        lw=1.8,
+        label=r"$c_2(t)\times 10^2 > 0$ ($\forall t>0$)",
+    )
+    ax2.set_ylabel(r"Boundary mode $c_2(t) \times 10^2$", color="#ff7f0e")
+    ax2.tick_params(axis="y", labelcolor="#ff7f0e")
+    ax2.set_ylim(0.0, max(c2_curve * 100.0) * 1.25)
+
+    lines = l1 + l2
+    labels = [l.get_label() for l in lines]
+    ax.legend(lines, labels, frameon=False, loc="upper left", fontsize=7.8)
+    ax.set_title(r"Lag Sign Flip vs. Mode $c_2(t)>0$")
 
     fig.tight_layout()
     save_fig(fig, out_dir, "fig2_helmholtz_curl")
@@ -205,10 +277,13 @@ def make_fig3_latent_embeddings(results_dir: Path, out_dir: Path) -> None:
         ("z", "Ground Truth $z$"),
         ("lejepa_h", "LeJEPA (SIGReg)"),
         ("whiten_h", "Whiten JEPA"),
+        ("lewm_h", "LeWorldModel"),
         ("aijepa_ego_h", "AI-JEPA (Ours, ego)"),
     ]
+    # Keep backward compatibility if an older embeddings.npz lacks lewm_h
+    cols = [c for c in cols if c[0] == "z" or f"triangle_{c[0]}" in data]
 
-    fig, axes = plt.subplots(2, 4, figsize=(11.2, 5.4))
+    fig, axes = plt.subplots(2, len(cols), figsize=(2.65 * len(cols) + 0.5, 5.2))
     for r, (dom_key, dom_title) in enumerate(domains):
         z = data[f"{dom_key}_z"]
         colors = z[:, 0] + z[:, 1]
@@ -220,9 +295,9 @@ def make_fig3_latent_embeddings(results_dir: Path, out_dir: Path) -> None:
             ax.set_xticks([])
             ax.set_yticks([])
             if r == 0:
-                ax.set_title(col_title)
+                ax.set_title(col_title, fontsize=10.0)
             if c == 0:
-                ax.set_ylabel(dom_title, fontsize=10, fontweight="bold")
+                ax.set_ylabel(dom_title, fontsize=10.0, fontweight="bold")
 
     fig.tight_layout()
     save_fig(fig, out_dir, "fig3_latent_embeddings")
@@ -247,7 +322,7 @@ def make_fig4_fjm_trace(results_dir: Path, out_dir: Path) -> None:
     map_err = [row["map_err"] for row in trace]
     fjm_ratio = [row["fjm_ratio"] for row in trace]
 
-    fig, axes = plt.subplots(1, 2, figsize=(8.2, 3.3))
+    fig, axes = plt.subplots(1, 2, figsize=(8.4, 3.3))
 
     ax = axes[0]
     ax.semilogy(steps, eps_iso2, "-o", lw=2.0, label=r"Local isometry $\varepsilon_{\mathrm{iso}}^2$")
@@ -270,6 +345,113 @@ def make_fig4_fjm_trace(results_dir: Path, out_dir: Path) -> None:
     save_fig(fig, out_dir, "fig4_fjm_trace")
 
 
+def make_fig5_tworoom_planning(results_dir: Path, out_dir: Path) -> None:
+    """2-panel R4 Two-Room Planning Gate summary across State (Ego) and Pixels (Ego)."""
+    tr_path = results_dir / "tworoom_planning.json"
+    if not tr_path.exists():
+        print(f"Skipping fig5_tworoom_planning (missing {tr_path}; run tworoom_planning.py first)")
+        return
+
+    with open(tr_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    regimes = data["regimes"]
+    reg_keys = ["state_ego", "pixel_ego"]
+    reg_labels = ["State + Nuisance (Ego)", "64x64 Pixels (Ego)"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.65))
+
+    # --- Left panel: Scaled Orth R^2 vs Unit Orth R^2 ---
+    ax = axes[0]
+    x = np.arange(len(reg_keys))
+    w = 0.19
+
+    lewm_sc = [regimes[k]["lewm"]["repr"]["scaled_orth_r2_mean"] for k in reg_keys]
+    lewm_sc_std = [regimes[k]["lewm"]["repr"]["scaled_orth_r2_std"] for k in reg_keys]
+    lewm_un = [regimes[k]["lewm"]["repr"]["orth_r2_mean"] for k in reg_keys]
+    lewm_un_std = [regimes[k]["lewm"]["repr"]["orth_r2_std"] for k in reg_keys]
+
+    ai_sc = [regimes[k]["aijepa"]["repr"]["scaled_orth_r2_mean"] for k in reg_keys]
+    ai_sc_std = [regimes[k]["aijepa"]["repr"]["scaled_orth_r2_std"] for k in reg_keys]
+    ai_un = [regimes[k]["aijepa"]["repr"]["orth_r2_mean"] for k in reg_keys]
+    ai_un_std = [regimes[k]["aijepa"]["repr"]["orth_r2_std"] for k in reg_keys]
+
+    b1 = ax.bar(x - 1.5 * w, lewm_sc, w, yerr=lewm_sc_std, capsize=2.5, color="#8da0cb", label=r"LeWM (Scaled Orth $R^2$)")
+    b2 = ax.bar(x - 0.5 * w, lewm_un, w, yerr=lewm_un_std, capsize=2.5, color="#8da0cb", alpha=0.45, hatch="//", edgecolor="#4c5f8a", label=r"LeWM (Unit Orth $R^2$)")
+    b3 = ax.bar(x + 0.5 * w, ai_sc, w, yerr=ai_sc_std, capsize=2.5, color="#1b9e77", label=r"AI-JEPA (Scaled Orth $R^2$)")
+    b4 = ax.bar(x + 1.5 * w, ai_un, w, yerr=ai_un_std, capsize=2.5, color="#1b9e77", alpha=0.60, hatch="//", edgecolor="#0d5e46", label=r"AI-JEPA (Unit Orth $R^2$)")
+
+    ax.axhline(0.0, color="#333333", lw=0.9)
+    ax.set_xticks(x)
+    ax.set_xticklabels(reg_labels)
+    ax.set_ylim(-0.88, 1.22)
+    ax.set_ylabel(r"Geometric recovery $R^2$")
+    ax.set_title(r"Two-Room Representation Geometry ($\Omega_{\mathrm{2R}}$)")
+    ax.legend(frameon=False, loc="lower right", fontsize=7.6, ncol=1)
+
+    for bars in [b1, b2, b3, b4]:
+        for bar in bars:
+            val = bar.get_height()
+            va = "bottom" if val >= 0 else "top"
+            offset = 0.03 if val >= 0 else -0.04
+            ax.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val + offset,
+                f"{val:.2f}",
+                ha="center",
+                va=va,
+                fontsize=7.3,
+            )
+
+    # --- Right panel: Cross-Room Planning Success Rate ---
+    ax = axes[1]
+    w2 = 0.30
+    lewm_succ = [regimes[k]["lewm"]["planning"]["cross_room"]["success_rate_mean"] for k in reg_keys]
+    lewm_succ_std = [regimes[k]["lewm"]["planning"]["cross_room"]["success_rate_std"] for k in reg_keys]
+    ai_succ = [regimes[k]["aijepa"]["planning"]["cross_room"]["success_rate_mean"] for k in reg_keys]
+    ai_succ_std = [regimes[k]["aijepa"]["planning"]["cross_room"]["success_rate_std"] for k in reg_keys]
+
+    lewm_dist = [regimes[k]["lewm"]["planning"]["cross_room"]["final_dist_mean"] for k in reg_keys]
+    ai_dist = [regimes[k]["aijepa"]["planning"]["cross_room"]["final_dist_mean"] for k in reg_keys]
+
+    r1 = ax.bar(x - w2 / 2, lewm_succ, w2, yerr=lewm_succ_std, capsize=3.5, color="#8da0cb", label="LeWorldModel")
+    r2 = ax.bar(x + w2 / 2, ai_succ, w2, yerr=ai_succ_std, capsize=3.5, color="#1b9e77", label="AI-JEPA (Ours)")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(reg_labels)
+    ax.set_ylim(0.0, 1.15)
+    ax.set_ylabel("Cross-room CEM success rate")
+    verdict = data["decision_gate"]["verdict"]
+    ax.set_title(f"Closed-Loop Two-Room MPC/CEM (Gate: {verdict})")
+    ax.legend(frameon=False, loc="upper right", fontsize=8.2)
+
+    for idx, bar in enumerate(r1):
+        val = bar.get_height()
+        err = lewm_succ_std[idx]
+        ax.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            val + err + 0.025,
+            f"{val:.2f}\n(d={lewm_dist[idx]:.2f})",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+        )
+    for idx, bar in enumerate(r2):
+        val = bar.get_height()
+        err = ai_succ_std[idx]
+        ax.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            val + err + 0.025,
+            f"{val:.2f}\n(d={ai_dist[idx]:.2f})",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+        )
+
+    fig.tight_layout()
+    save_fig(fig, out_dir, "fig5_tworoom_planning")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate publication figures into paper/figures/.")
     parser.add_argument("--results-dir", type=str, default="results")
@@ -282,9 +464,10 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     make_fig1_neumann_wall(out_dir)
-    make_fig2_helmholtz_curl(out_dir)
+    make_fig2_helmholtz_curl(results_dir, out_dir)
     make_fig3_latent_embeddings(results_dir, out_dir)
     make_fig4_fjm_trace(results_dir, out_dir)
+    make_fig5_tworoom_planning(results_dir, out_dir)
 
 
 if __name__ == "__main__":

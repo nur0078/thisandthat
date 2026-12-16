@@ -1,5 +1,7 @@
 # Temporal alignment distorts the geometry of ordered particles under exact distribution matching
 
+**Anurodh Pandey** · Independent Researcher · [anurodhp7@gmail.com](mailto:anurodhp7@gmail.com)
+
 [Manuscript](paper/main.pdf) · [Source](paper/main.tex) · [Technical summary](REPORT.md) · [Verification status](STATUS.md)
 
 The proof asks how the expected leftmost position changes when another particle moves. At the reflecting wall this sensitivity is strictly positive, while the reverse sensitivity vanishes. The asymmetry gives a smooth change of coordinates that lowers the alignment loss and preserves the equilibrium distribution.

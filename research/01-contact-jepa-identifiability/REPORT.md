@@ -1,5 +1,7 @@
 # Technical summary
 
+**Anurodh Pandey** · Independent Researcher · [anurodhp7@gmail.com](mailto:anurodhp7@gmail.com)
+
 [Theorem 1 and full proof](paper/main.pdf) · [Source](paper/main.tex)
 
 ## What the loss rewards

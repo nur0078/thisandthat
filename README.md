@@ -1,5 +1,7 @@
 # Temporal alignment distorts the geometry of ordered particles under exact distribution matching
 
+**Anurodh Pandey** · Independent Researcher · [anurodhp7@gmail.com](mailto:anurodhp7@gmail.com)
+
 **[Read the three-page paper](research/01-contact-jepa-identifiability/paper/main.pdf)** · [LaTeX source](research/01-contact-jepa-identifiability/paper/main.tex) · [Proof guide](research/01-contact-jepa-identifiability/REPORT.md)
 
 Can a model recover physical coordinates by keeping nearby observations close while matching the full distribution of states?

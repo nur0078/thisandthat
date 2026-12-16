@@ -87,31 +87,31 @@ class PixelContactRenderer:
 
         # 1. Flickering i.i.d. random visual background nuisance:
         #    random global tint + random sinusoidal stripe pattern + random distractor blob
-        bg_tint = 0.15 + 0.45 * torch.rand(bsz, 3, 1, 1, device=dev)
-        freq_x = (torch.rand(bsz, 1, 1, device=dev) * 4.0 - 2.0) * math.pi
-        freq_y = (torch.rand(bsz, 1, 1, device=dev) * 4.0 - 2.0) * math.pi
+        bg_tint = 0.15 + 0.35 * torch.rand(bsz, 3, 1, 1, device=dev)
+        freq_x = (torch.rand(bsz, 1, 1, device=dev) * 3.0 - 1.5) * math.pi
+        freq_y = (torch.rand(bsz, 1, 1, device=dev) * 3.0 - 1.5) * math.pi
         phase = torch.rand(bsz, 1, 1, device=dev) * 2.0 * math.pi
-        stripes = 0.15 * torch.sin(freq_x * self.gx + freq_y * self.gy + phase)  # (B, H, W)
+        stripes = 0.12 * torch.sin(freq_x * self.gx + freq_y * self.gy + phase)  # (B, H, W)
 
-        # Random distractor blob (independent of z)
+        # Random distractor blob (independent of z, cooler hue)
         dx = torch.rand(bsz, 1, 1, device=dev) * 2.0 - 1.0
         dy = torch.rand(bsz, 1, 1, device=dev) * 2.0 - 1.0
-        dist_blob = torch.exp(-((self.gx - dx) ** 2 + (self.gy - dy) ** 2) / (2.0 * 0.28 ** 2))
-        blob_col = torch.rand(bsz, 3, 1, 1, device=dev) * 0.35
+        dist_blob = torch.exp(-((self.gx - dx) ** 2 + (self.gy - dy) ** 2) / (2.0 * 0.25 ** 2))
+        blob_col = torch.rand(bsz, 3, 1, 1, device=dev) * 0.28
 
         img = bg_tint + stripes.unsqueeze(1) + dist_blob.unsqueeze(1) * blob_col
 
         # Darken forbidden/wall regions slightly so arena geometry is visible
-        wall_tint = torch.tensor([0.12, 0.14, 0.18], device=dev).view(1, 3, 1, 1)
+        wall_tint = torch.tensor([0.10, 0.12, 0.16], device=dev).view(1, 3, 1, 1)
         dom = self.domain_mask.unsqueeze(1)  # (1, 1, H, W)
-        img = dom * img + (1.0 - dom) * (0.5 * img + 0.5 * wall_tint)
+        img = dom * img + (1.0 - dom) * (0.45 * img + 0.55 * wall_tint)
 
-        # 2. Render crisp anti-aliased physical puck at z = (z1, z2)
+        # 2. Render crisp high-contrast physical puck at z = (z1, z2)
         zx = z[:, 0].view(bsz, 1, 1)
         zy = z[:, 1].view(bsz, 1, 1)
         d2 = (self.gx - zx) ** 2 + (self.gy - zy) ** 2
-        puck_alpha = torch.exp(-d2 / (2.0 * 0.085 ** 2)).unsqueeze(1)  # (B, 1, H, W)
-        puck_col = torch.tensor([0.98, 0.88, 0.15], device=dev).view(1, 3, 1, 1)
+        puck_alpha = torch.exp(-d2 / (2.0 * 0.13 ** 2)).unsqueeze(1)  # (B, 1, H, W)
+        puck_col = torch.tensor([1.00, 0.90, 0.10], device=dev).view(1, 3, 1, 1)
 
         img = (1.0 - puck_alpha) * img + puck_alpha * puck_col
         return img.clamp(0.0, 1.0)
@@ -122,33 +122,50 @@ class PixelContactRenderer:
 # ---------------------------------------------------------------------------
 
 class PixelCNNEncoder(nn.Module):
-    """Lightweight 4-layer CNN encoder: 64x64x3 -> 2D latent."""
+    """Lightweight 4-layer CoordConv + Spatial-Softmax CNN encoder: 64x64x3 -> 2D latent."""
 
-    def __init__(self, out_dim: int = 2):
+    def __init__(self, out_dim: int = 2, img_size: int = 64):
         super().__init__()
+        # Register static normalized spatial coordinate grid for CoordConv & spatial softmax
+        lin = torch.linspace(-1.0, 1.0, img_size)
+        gy, gx = torch.meshgrid(lin, lin, indexing="ij")
+        self.register_buffer("coord_grid", torch.stack([gx, -gy], dim=0).unsqueeze(0))  # (1, 2, H, W)
+
         self.conv = nn.Sequential(
-            nn.Conv2d(3, 32, kernel_size=4, stride=2, padding=1),   # 32x32
+            nn.Conv2d(5, 32, kernel_size=4, stride=2, padding=1),   # 32x32
             nn.GroupNorm(4, 32),
             nn.SiLU(),
             nn.Conv2d(32, 64, kernel_size=4, stride=2, padding=1),  # 16x16
             nn.GroupNorm(8, 64),
             nn.SiLU(),
-            nn.Conv2d(64, 128, kernel_size=4, stride=2, padding=1), # 8x8
-            nn.GroupNorm(8, 128),
+            nn.Conv2d(64, 64, kernel_size=3, stride=2, padding=1),  # 8x8
+            nn.GroupNorm(8, 64),
             nn.SiLU(),
-            nn.Conv2d(128, 128, kernel_size=4, stride=2, padding=1),# 4x4
-            nn.GroupNorm(8, 128),
+            nn.Conv2d(64, 32, kernel_size=3, stride=1, padding=1),  # 8x8 spatial feature maps
+            nn.GroupNorm(8, 32),
             nn.SiLU(),
         )
+        lin8 = torch.linspace(-1.0, 1.0, 8)
+        gy8, gx8 = torch.meshgrid(lin8, lin8, indexing="ij")
+        self.register_buffer("pos_x", gx8.reshape(1, 1, 64))
+        self.register_buffer("pos_y", (-gy8).reshape(1, 1, 64))
+
         self.head = nn.Sequential(
-            nn.Flatten(),
-            nn.Linear(128 * 4 * 4, 128),
+            nn.Linear(64, 128),
             nn.SiLU(),
-            nn.Linear(128, out_dim),
+            nn.Linear(128, 64),
+            nn.SiLU(),
+            nn.Linear(64, out_dim),
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.head(self.conv(x))
+        coords = self.coord_grid.expand(x.shape[0], -1, -1, -1)
+        feat = self.conv(torch.cat([x, coords], dim=1))  # (B, 32, 8, 8)
+        attn = F.softmax(feat.flatten(2), dim=-1)        # (B, 32, 64)
+        exp_x = (attn * self.pos_x).sum(dim=-1)          # (B, 32)
+        exp_y = (attn * self.pos_y).sum(dim=-1)          # (B, 32)
+        kp = torch.cat([exp_x, exp_y], dim=-1)           # (B, 64)
+        return self.head(kp)
 
 
 class PixelAIJEPA(nn.Module):

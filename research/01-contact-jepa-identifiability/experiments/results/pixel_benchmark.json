@@ -1,0 +1,82 @@
+{
+  "summary": {
+    "triangle": {
+      "lejepa": {
+        "lin_r2_mean": 0.3333229422507619,
+        "lin_r2_std": 0.12380042632137529,
+        "orth_r2_mean": 6.743272145589192e-05,
+        "orth_r2_std": 1.084633494669709e-05,
+        "nuis_frac_mean": 0.357017480832613,
+        "nuis_frac_std": 0.14664564531127547,
+        "wall_int_sens_mean": 1.1691734194755554,
+        "wall_int_sens_std": 0.19897663474382576
+      },
+      "whiten": {
+        "lin_r2_mean": 0.7790130905138538,
+        "lin_r2_std": 0.2446081044928451,
+        "orth_r2_mean": -0.25840338071187335,
+        "orth_r2_std": 0.18923017654862279,
+        "nuis_frac_mean": 0.1818488029871929,
+        "nuis_frac_std": 0.25687134712834175,
+        "wall_int_sens_mean": 0.8670075535774231,
+        "wall_int_sens_std": 0.10715070412833454
+      },
+      "aijepa_ego": {
+        "lin_r2_mean": 0.9998558546899011,
+        "lin_r2_std": 1.7869479924806504e-05,
+        "orth_r2_mean": 0.999792218208313,
+        "orth_r2_std": 5.847652088809647e-05,
+        "nuis_frac_mean": 1.0867715635218393e-05,
+        "nuis_frac_std": 8.153344429621758e-07,
+        "wall_int_sens_mean": 1.1361525456110637,
+        "wall_int_sens_std": 0.015877173544356544
+      }
+    },
+    "lroom": {
+      "lejepa": {
+        "lin_r2_mean": 0.14567118699453394,
+        "lin_r2_std": 0.08512597076003355,
+        "orth_r2_mean": 4.055102666219076e-05,
+        "orth_r2_std": 1.8999229197858913e-05,
+        "nuis_frac_mean": 0.4235434174643246,
+        "nuis_frac_std": 0.16855301078549656,
+        "wall_int_sens_mean": 0.9232975244522095,
+        "wall_int_sens_std": 0.11133641900513357
+      },
+      "whiten": {
+        "lin_r2_mean": 0.4646282596890723,
+        "lin_r2_std": 0.3829098569525315,
+        "orth_r2_mean": 0.09278202056884766,
+        "orth_r2_std": 0.1296934227960691,
+        "nuis_frac_mean": 0.3456794338898917,
+        "nuis_frac_std": 0.31431458540794494,
+        "wall_int_sens_mean": 0.8753104011217753,
+        "wall_int_sens_std": 0.11024052367449376
+      },
+      "aijepa_ego": {
+        "lin_r2_mean": 0.9998262217769112,
+        "lin_r2_std": 9.185307715138466e-05,
+        "orth_r2_mean": 0.9996835589408875,
+        "orth_r2_std": 0.0002503782811868026,
+        "nuis_frac_mean": 9.675272581806644e-06,
+        "nuis_frac_std": 3.363144442321642e-06,
+        "wall_int_sens_mean": 1.0749338467915852,
+        "wall_int_sens_std": 0.006319694945826144
+      }
+    }
+  },
+  "config": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "steps": 800,
+    "batch_size": 128,
+    "delta": 0.1,
+    "lr": 0.002,
+    "out": "../results/pixel_benchmark.json"
+  },
+  "device": "cuda",
+  "elapsed_sec": 111.85
+}

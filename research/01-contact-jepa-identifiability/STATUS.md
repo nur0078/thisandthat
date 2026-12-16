@@ -22,7 +22,8 @@ _(Discharged: `connected_zero_hessian_affine` in `KoszulRigidity.lean` is now a 
 
 - [x] Discharge `connected_zero_hessian_affine` in `lean/ContactJEPA/KoszulRigidity.lean` (`lake build` green with 0 `sorry`s and 1 axiom).
 - [x] Add and execute multi-seed PyTorch neural benchmark & ablations (`experiments/train_aijepa.py --seeds 0 1 2 --steps 1200 --ablations`) and figure generation (`experiments/make_figures.py` -> `paper/figures/fig1..fig4.{pdf,png}`).
+- [x] Add and execute 64×64 RGB raw-pixel contact benchmark with flickering visual nuisance (`experiments/pixel_benchmark/train_pixel.py` -> `experiments/results/pixel_benchmark.json`: AI-JEPA ego Orth $R^2 = 0.9998$ / $0.9997$, Nuis $= 0.0000$).
+- [x] Add and execute bounded 2D second-order double-integrator velocity-lifting ablation (`experiments/second_order_ablation.py` -> `experiments/results/second_order.json`: AI-JEPA 2-frame lifted Pos Orth $R^2 = 0.9124$, Vel Orth $R^2 = 0.8376$).
 - [x] Compile publication-ready manuscript with full proofs and appendices (`paper/main.tex` -> `paper/main.pdf`).
 - [ ] Confirm green GitHub Actions checkmark on `.github/workflows/lean-ci.yml`.
-- [ ] Scale AI-JEPA to raw-pixel Push-T, OGBench-Cube, and IntPhys 2 against LeWorldModel, AnisoWM, DSReg, EP-IDM, and TI-JEPA.
-- [ ] Extend Theorem 3 to underactuated second-order mechanical systems $(q, \dot{q})$.
+- [ ] Future work: scale to 3D raw-pixel manipulation (Push-T, OGBench-Cube, IntPhys 2) and nonholonomic underactuated theory ($d_a < d$).

@@ -1,705 +1,129 @@
 \documentclass[11pt]{article}
-
-\usepackage[margin=0.85in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,mathtools}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{array}
-\usepackage{microtype}
-\usepackage{xcolor}
-\usepackage[numbers,sort&compress]{natbib}
-\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
-
-\setlength{\parskip}{0.32em}
-\setlength{\parindent}{0pt}
-
+\usepackage[margin=1in,letterpaper]{geometry}
+\usepackage{amsmath,amssymb,amsthm,xcolor}
+\definecolor{ink}{HTML}{135957}
+\usepackage[colorlinks=true,allcolors=ink]{hyperref}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
-\newtheorem{proposition}{Proposition}
-\newtheorem{corollary}{Corollary}
-\newtheorem{assumption}{Assumption}
-\theoremstyle{definition}
-\newtheorem{definition}{Definition}
-\newtheorem{remark}{Remark}
-
-\DeclareMathOperator{\Var}{Var}
-\DeclareMathOperator{\Cov}{Cov}
-\DeclareMathOperator{\curl}{curl}
-\DeclareMathOperator{\divg}{div}
-\DeclareMathOperator{\dist}{dist}
-\DeclareMathOperator{\Tr}{tr}
-\DeclareMathOperator{\id}{id}
-\DeclareMathOperator{\supp}{supp}
-\DeclareMathOperator{\diag}{diag}
-\DeclareMathOperator{\intdom}{int}
-\DeclareMathOperator{\Riem}{Riem}
-\DeclareMathOperator{\sgn}{sgn}
-
-\title{\textbf{When Do Actions Give a World Model the Right Geometry?\\
-Exact Distribution Obstructions, Action-Isometric Rigidity, and Where Actions Stop Being Enough}}
-
-\author{
-  Anonymous Authors\\
-  \textit{Workshop Track -- With Lean 4 (\texttt{v4.28.0}) Formalization and Reproducible Code}
-}
-\date{December 2026}
-
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\E}{\mathbb E}
+\hypersetup{pdftitle={Temporal alignment distorts the geometry of ordered particles under exact distribution matching},pdfauthor={Anonymous}}
+\newcommand{\loss}{\mathcal L}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\head}[1]{\par\medskip\noindent{\large\bfseries\color{ink}#1}\par\smallskip}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{3pt}
+\pagestyle{myheadings}
+\markright{\normalfont\small\textsc{Temporal alignment of ordered particles}}
 \begin{document}
-\maketitle
-
+\thispagestyle{plain}
+\begin{center}
+{\LARGE\bfseries Temporal alignment distorts the geometry of\\[4pt]
+ordered particles under exact distribution matching\par}
+\medskip
+Anonymous manuscript for review
+\end{center}
 \begin{abstract}
-Joint-Embedding Predictive Architectures (JEPAs) learn latent world models without pixel reconstruction, yet when does temporal or action-conditioned prediction identify the true Euclidean geometry of a physical environment? In this short paper, we map both sides of this question on bounded physical contact domains. First, we prove that passive distribution-matched JEPAs fail structurally under contact boundaries---even under \emph{exact} non-Gaussian pushforward matching $h_\# p = p$. Our \textbf{Helmholtz--Curl Obstruction} (Theorem~\ref{thm:curl}) shows that $h = \id$ is not stationary whenever $\curl(T_t \id) \not\equiv 0$, and we prove $\curl(T_t \id) \not\equiv 0$ for \emph{every} lag $t > 0$ on the two-particle contact triangle via exact projection onto the $k=2$ Neumann cosine mode, complementing the Slow Feature Analysis (SFA) Neumann boundary collapse (Theorem~\ref{thm:neumann}). Second, we take \textbf{Action-Isometric JEPA (AI-JEPA)} (Theorem~\ref{thm:koszul}) as our constructive starting point: anchoring local velocity differences to an orthogonal action frame $B(h) \in O(d)$ recovers global unit-scale rigid isometry $h(z, u) = Qz + b$ ($Q \in O(d)$) and eliminates i.i.d.\ nuisance on connected convex or non-convex contact domains under interior free motion, constant step size $\delta$, and full-rank excitation ($d_a \ge d$). Third, we characterize \emph{where actions alone stop being enough}: (i) state-dependent control metrics $G(z) \in GL(d)$ or varying step sizes induce a Riemannian curvature obstruction $\Riem(g_{\mathrm{ctrl}}) \equiv 0$, (ii) underactuation ($d_a < d$) requires multi-frame velocity lifting and fails across contact separation, and (iii) on a continuous Two-Room MPC/CEM benchmark against action-conditioned LeWorldModel, AI-JEPA decisively dominates from $64 \times 64$ pixels with flickering distractors ($0.740$ vs.\ $0.000$ cross-room success; $0.0000$ vs.\ $71.96\%$ nuisance) but ties in state space ($0.780$ vs.\ $0.780$) because neither local predictor models non-local wall projections. All 33 Lean~4 theorems compile cleanly with zero \texttt{sorry}s and zero custom axioms.
+For ordered particles on a reflecting interval, the physical coordinates are not stationary for squared temporal alignment, even when the representation must match the full equilibrium law. An arbitrarily small, smooth, invertible distortion strictly lowers the loss. We prove this for two or more particles, any common smooth potential, and any probability mixture of positive time lags. The proof compares two derivatives at a wall. Reflection forces one to vanish, while the expected minimum remains strictly sensitive to the starting position of a second particle.
 \end{abstract}
 
-% ============================================================================
-\section{Introduction}
-% ============================================================================
+\head{1\quad Model and result}
+\noindent
+Temporal alignment with a prescribed marginal can recover coordinates in Gaussian and spherical models under suitable dynamics \cite{klindt,nicollier}. We ask what happens when contact constrains the state space. For two particles the state space is a triangle, with the diagonal representing a collision. Here the target law is the true joint law, so the identity is feasible by construction.
 
-Self-supervised world models aim to recover a manipulable coordinate system of physical reality from observations without pixel reconstruction. Following LeJEPA~\cite{balestriero2025lejepa} and end-to-end pixel planning with action-conditioned LeWorldModel~\cite{maes2026leworldmodel}, Klindt, LeCun, and Balestriero~\cite{klindt2026when} proved that Gaussian-regularized passive JEPAs recover latent coordinates up to orthogonal rotation if and only if the latent world is Gaussian Ornstein--Uhlenbeck (OU). Subsequent work extended distribution-matched identifiability to boundaryless manifolds~\cite{nicollier2026beyond} and diagnosed failure modes of passive or poorly constrained objectives~\cite{xu2026good,kang2026anisotropic,toso2026preserving,zhang2026frozen,zheng2026dsreg}.
+Let $I=[0,1]$, $n\ge2$, and $D=\{0\le x_1\le\cdots\le x_n\le1\}$. Run $n$ independent copies of the reflecting diffusion with generator
+\[
+ Lf=f''-V'f',\qquad f'(0)=f'(1)=0,\qquad V\in C^\infty(I).
+\]
+Sort their positions at each time to obtain $Z_t$. This is the point-particle description of single-file motion with identical particles (see \cite{file} for the Brownian setting). Start in equilibrium. The ordered law $\mu$ has density $\rho(x)=n!\prod_i p(x_i)$ on $D$, where $p=e^{-V}/\int_I e^{-V}$. For a probability law $\nu$ on $(0,\infty)$, minimize over measurable $h:D\to D$
+\[
+ \loss_\nu(h)=\int \E\|h(Z_t)-h(Z_0)\|^2\dd\nu(t)
+ \qquad\text{subject to}\qquad h_\#\mu=\mu .
+\]
+The constraint means that $h(Z_0)$ has exactly the same law as $Z_0$.
 
-Equally foundational are two complementary perspectives on mechanism-driven representation learning. From the passive side, classical Slow Feature Analysis (SFA) on bounded spatial domains~\cite{franzius2007unsupervised,sprekeler2011relation} already showed that minimizing temporal squared differences solves a Sturm--Liouville problem with homogeneous Neumann boundary conditions, flattening gradients at domain walls. From the controlled side, Ahuja, Hartford, and Bengio~\cite{ahuja2022properties} established that known transition mechanisms identify latents up to mechanism equivariances; Xiangteng Zhang et al.~\cite{zhang2026identifiability} proved identifiability for controlled world models under Gaussian latent and behavior-policy priors via spectral separation; and Liu, Huang, and Shi~\cite{liu2026act} asked directly when action-conditioning in JEPA is enough to learn causal mechanisms.
-
-Yet real physical environments contain \textbf{hard contact boundaries}---walls, corners, joint limits, and colliding bodies---where latent distributions are non-Gaussian and boundary reflections couple coordinates. This poses a focused question: \emph{When do actions alone give a world model the right Euclidean geometry on bounded contact domains, and when do they stop being enough?}
-
-\paragraph{Contributions (Workshop Scope + Full Proofs in Appendices).}
-\begin{enumerate}
-  \item \textbf{Failure of Exact Passive Distribution Matching (Theorems~\ref{thm:curl} and~\ref{thm:neumann}).} Contextualizing Theorem~\ref{thm:neumann} as the finite-time JEPA manifestation of SFA's Sturm--Liouville Neumann problem~\cite{franzius2007unsupervised,sprekeler2011relation}, we prove in Theorem~\ref{thm:curl} that even \emph{exact} non-Gaussian pushforward matching $h_\# p = p$ fails whenever $\curl(T_t \id) \not\equiv 0$. On the two-particle contact triangle $\Omega_\triangle$, we close the all-$t > 0$ proof rigorously via the exact $k=2$ Neumann cosine projection $c_2(t) = \frac{\sqrt{2}}{\pi^2} e^{-\pi^2 t}(1 - e^{-\pi^2 t}) > 0$ and lag-dependent test perturbations $(\psi_t, \varepsilon_t)$.
-  \item \textbf{Constructive Action-Isometric Rigidity (Theorems~\ref{thm:koszul} and~\ref{thm:fjm}).} Under explicit interior free-motion, constant step size $\delta$, full-rank excitation ($d_a \ge d$), and orthogonal action-frame ($B(h) \in O(d)$) hypotheses, Koszul vanishing yields global unit-scale rigid recovery $h(z,u)=Qz+b$ ($Q \in O(d)$) on connected convex or non-convex domains, with $O(\delta^2)$ finite-step stability under $C^{1,1}(\bar{U})$ regularity (Theorem~\ref{thm:fjm}).
-  \item \textbf{Exact Boundaries Where Actions Stop Being Enough (Parts~A--B \& Two-Room Gate).} We prove a Riemannian curvature obstruction $\Riem(g_{\mathrm{ctrl}}) \equiv 0$ for state-dependent metrics or step sizes $G(z) \in GL(d)$ (Part~A.1), relax zero-mean excitation (Part~A.2), formalize 2-frame velocity lifting for second-order underactuated kinematics ($d_a = d < 2d$, Part~A.3), and evaluate $SO(3)$, Stiefel ($d_{\mathrm{lat}} > d$), Push-Box, and Two-Room closed-loop CEM planning against LeWorldModel~\cite{maes2026leworldmodel}. In pixels with flickering distractors, AI-JEPA achieves $0.740$ vs.\ $0.000$ cross-room success; in state space, LeWorldModel already recovers $0.9788$ Scaled Orth $R^2$ and ties AI-JEPA ($0.780$ vs.\ $0.780$), showing that local interior action-isometry alone cannot supply non-local wall-projection planning.
-  \item \textbf{Zero-Custom-Axiom Lean~4 Audit.} Across 5 modules and 33 proved theorems in \texttt{ContactJEPA} (\texttt{v4.28.0}), we eliminate the prior unsound global Neumann axiom via \texttt{Neumann\allowbreak Spectral\allowbreak Problem}, leaving \textbf{0 \texttt{sorry}s} and \textbf{0 custom axioms}.
-\end{enumerate}
-
-% ============================================================================
-\section{Why Passive Distribution Matching Fails on Contact Worlds}\label{sec:impossibility}
-% ============================================================================
-
-Let $\Omega \subset \mathbb{R}^d$ be a connected bounded Lipschitz domain with connected open interior $U := \intdom(\Omega)$. Observations $x_t = g(z_t, u_t) \in \mathcal{X}$ arise from a $C^2$ injective map $g$ of physical state $z_t \in \Omega$ and i.i.d.\ nuisance $u_t \in \mathcal{U}$, with composed encoder $h := f \circ g$. In the passive regime, $Z_t$ follows a reflected Langevin diffusion $dZ_t = -\nabla V(Z_t)\,dt + \sqrt{2}\,dW_t + \nu(Z_t)\,d\ell_t$ with invariant density $p(z) \propto e^{-V(z)}$ and semigroup $T_t = e^{t \mathcal{D}_p}$ generated by $\mathcal{D}_p u = \Delta u - \nabla V \cdot \nabla u$ on homogeneous Neumann domain $\{u \in H^2(\Omega) : \partial_n u|_{\partial\Omega} = 0\}$. Passive JEPA minimizes $\mathcal{L}_t(h) := \mathbb{E}\|h(Z_t) - h(Z_0)\|_2^2 = 2\,\mathbb{E}_p[\|h\|_2^2] - 2\,\langle h, T_t h \rangle_{L^2(p)}$ under whitening or exact distribution matching.
-
-\subsection{Background: Theorem 1 and Slow Feature Analysis (SFA)}
-
-On 1D intervals $\Omega = [-L, L]$, minimizing $\mathcal{L}_t(u)$ over centered unit-variance $H^1$ maps solves the identical Sturm--Liouville Rayleigh--Ritz variational problem established in Slow Feature Analysis~\cite{franzius2007unsupervised,sprekeler2011relation}, whose Euler--Lagrange condition enforces homogeneous Neumann boundary conditions $u'(\pm L) = 0$.
-
-\begin{theorem}[Neumann Boundary Wall --- SFA Finite-Time Suboptimality]\label{thm:neumann}
-On $\Omega = [-L, L]$ ($0 < L < \infty$) with smooth $V$ (including Reflected Brownian Motion $V \equiv 0$ and Truncated-Gaussian OU $V(z) = z^2/2$), let $\tilde{z}(z) := (z - \mathbb{E}_p[z])/\sqrt{\Var_p(z)}$. Then: (1) $\lambda_1 < \mathcal{E}_p(\tilde{z}) = 1/\Var_p(z)$; (2) $\mathcal{L}_t(\phi_1) = 2(1 - e^{-\lambda_1 t}) < \mathcal{L}_t(\tilde{z})$ for every $t > 0$; and (3) every minimizer satisfies $\phi_1'(\pm L) = 0$, collapsing wall sensitivity.
+\begin{theorem}\label{main}
+For every such lag law $\nu$ there is a smooth flow $h_s:D\to D$ of $\mu$-preserving diffeomorphisms, equal to the identity near the boundary, with $h_0=\id$ and
+\[
+ \left.\frac{d}{ds}\loss_\nu(h_s)\right|_{s=0}<0 .
+\]
+The flow may depend on $\nu$. For any $0<a\le b<\infty$, one flow and one $s_0>0$ suffice for strict improvement at every single lag $t\in[a,b]$ and every $0<s<s_0$.
 \end{theorem}
+\noindent
+Thus every admissible rigid motion is suboptimal, since it preserves all pairwise distances. The competitor is invertible. Its advantage comes from changing distances while retaining all state information.
 
-Theorem~\ref{thm:neumann} (full proof and P1 FEM verification across $L \in [0.5, 3.0]$ in Appendix~\ref{app:thm1}) shows that second-order whitening fails even when $p$ is an exact truncated Gaussian.
-
-\subsection{Theorem 2: The Helmholtz--Curl Obstruction Under Exact Matching}
-
-Can \emph{exact} non-Gaussian pushforward matching $h_\# p = p$ cure Theorem~\ref{thm:neumann} by forbidding boundary compression? Theorem~\ref{thm:curl} proves the answer is \textbf{no} whenever reflecting walls couple coordinates.
-
-\begin{theorem}[The Helmholtz--Curl Obstruction]\label{thm:curl}
-Let $\Omega \subset \mathbb{R}^2$ be a bounded piecewise-smooth domain with $p = \operatorname{Unif}(\Omega)$ and reflected heat semigroup $T_t$, and let $F(z) := (T_t \id)(z) = \mathbb{E}[Z_t \mid Z_0 = z]$.
-\begin{enumerate}
-  \item \textbf{(Necessary Stationarity)} If $h = \id$ is a stationary point of $\min_{h:\Omega\to\Omega,\; h_\# p = p} \mathcal{L}_t(h)$ under smooth area-preserving diffeomorphisms, then $\curl(T_t \id)(z) := \partial_1 F_2(z) - \partial_2 F_1(z) = 0$ for all $z \in \intdom(\Omega)$.
-  \item \textbf{(Contact Triangle Counterexample)} On the two-particle non-penetration domain $\Omega_\triangle := \{(z_1, z_2) \in [-1, 1]^2 : z_1 \le z_2\}$ with elastic collisions, $\curl(T_t \id) \not\equiv 0$ for \emph{every} $t > 0$. Consequently, for every $t > 0$, there exists a lag-adapted smooth area-preserving diffeomorphism $h_{\varepsilon_t}^{(t)} : \Omega_\triangle \to \Omega_\triangle$ ($(h_{\varepsilon_t}^{(t)})_\# p = p$) with $\mathcal{L}_t(h_{\varepsilon_t}^{(t)}) < \mathcal{L}_t(\id)$.
-\end{enumerate}
-\end{theorem}
-
-\paragraph{Proof Sketch (Complete Rigorous Proof in Appendix~\ref{app:thm2}).}
-Under $h_\# p = p$, $\mathbb{E}_p[\|h\|_2^2]$ is invariant, so minimizing $\mathcal{L}_t(h)$ maximizes $J(h) := \langle h, T_t h \rangle_{L^2(p)}$. For any $C^2$ stream function $\psi$ with $\psi|_{\partial\Omega} = 0$ and $\nabla\psi|_{\partial\Omega} = 0$, the flow $h_\varepsilon := \Phi_\varepsilon^v$ of $v := \nabla^\perp \psi = (\partial_2\psi, -\partial_1\psi)$ preserves $\Omega$ and $p$ exactly by Liouville's theorem ($\divg v \equiv 0$). Self-adjointness of $T_t$ and Green's theorem give
-\begin{equation}\label{eq:curl_first_var}
-  \left.\frac{d}{d\varepsilon}\right|_{\varepsilon=0} J(h_\varepsilon)
-  = 2\langle v, T_t \id \rangle_{L^2(p)}
-  = \frac{2}{|\Omega|}\int_\Omega \psi(z)\,\curl(T_t \id)(z)\,dz =: I_\psi(t).
-\end{equation}
-On $\Omega_\triangle$, elastic collisions give the order-statistics formula $F_{1,2} = \frac{1}{2}(g(z_1)+g(z_2) \mp D(z_1, z_2))$, where $g(x) = \mathbb{E}[X_t \mid X_0 = x]$ and $D(z_1, z_2) = \mathbb{E}[|X_t - Y_t| \mid X_0=z_1, Y_0=z_2]$ for independent 1D RBMs $X_t, Y_t$ on $[-1, 1]$, yielding $\curl(T_t \id)(z_1, z_2) = \frac{1}{2}(g'(z_1) - g'(z_2) + (\partial_1 + \partial_2)D(z_1, z_2))$.
-
-To rule out mode cancellation rigorously for \emph{all} $t > 0$, restrict to the left wall $z_1 = -1$. Since every Neumann cosine eigenfunction $\phi_j(x) = \sqrt{2}\cos(\frac{j\pi(x+1)}{2})$ ($j \ge 1$) satisfies $\phi_j'(-1) = 0$, we have $g'(-1) = 0$ and $\partial_1 D(-1, z_2) = 0$, leaving $\curl(T_t \id)(-1, z_2) = \frac{1}{2}\frac{d}{dz_2}(D(-1, z_2) - g(z_2))$. Projecting $D(-1, \cdot) - g(\cdot)$ onto the single $k=2$ mode $\phi_2(z_2) = -\sqrt{2}\cos(\pi z_2)$ ($\lambda_2 = \pi^2$) collapses identically (Appendix~\ref{app:thm2}) to the exact two-term Dirichlet series
-\begin{equation}\label{eq:c2_dirichlet}
-  c_2(t) = e^{-\lambda_2 t}\big(d_{0,2} + \sqrt{2}\,d_{2,2}\,e^{-\lambda_2 t}\big)
-  = \frac{\sqrt{2}}{\pi^2}\,e^{-\pi^2 t}\big(1 - e^{-\pi^2 t}\big) > 0 \qquad \forall t > 0.
-\end{equation}
-Hence $\curl(T_t \id) \not\equiv 0$ for \emph{every} $t > 0$. Choosing a lag-dependent smooth bump $\psi_t \in C_c^\infty(B_{r(t)}(z_0(t)))$ where $\curl(T_t \id)(z_0(t)) \neq 0$ and matching $\sgn(\varepsilon_t) = \sgn(I_{\psi_t}(t))$ ensures strict descent $\mathcal{L}_t(h_{\varepsilon_t}^{(t)}) < \mathcal{L}_t(\id)$ for every $t > 0$.
-
-\begin{remark}[Fixed-$\psi_\triangle$ Sign Flip Across Lags]
-The explicit global polynomial $\psi_\triangle(z_1, z_2) := (z_1 + z_2)(z_1 + 1)^2(1 - z_2)^2(z_2 - z_1)^2$ vanishes with its gradient on all three walls and achieves strict descent at $t = 0.4$ ($\Delta \mathcal{L}_{0.4} = -1.331 \times 10^{-4}$ at $\varepsilon = 0.20$). However, unlike the non-cancelling boundary mode $c_2(t) > 0$, the single fixed integral $I_\triangle(t) := I_{\psi_\triangle}(t)$ \emph{changes sign} near $t \approx 0.035$ ($I_\triangle(0.030) = -3.405 \times 10^{-7} < 0$ vs.\ $I_\triangle(0.050) = +2.629 \times 10^{-7} > 0$), as confirmed by $48 \times 48$ Duffy quadrature in Figure~\ref{fig:curl} (right) and Table~\ref{tab:thm2_lags} (Appendix~\ref{app:thm2}). Thus general $t > 0$ requires lag-adapted $(\psi_t, \sgn(\varepsilon_t))$.
-\end{remark}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.92\linewidth]{figures/fig2_helmholtz_curl.pdf}
-  \caption{\textbf{The Helmholtz--Curl Obstruction (Theorem~\ref{thm:curl}).} \emph{Left:} Divergence-free vector field $v_\triangle = \nabla^\perp \psi_\triangle$ vanishing on all three walls of $\Omega_\triangle$. \emph{Middle:} Exact loss descent $\Delta\mathcal{L}_t(h_\varepsilon) < 0$ at $t=0.400$ ($48\times 48$ Duffy quadrature). \emph{Right:} $I_\triangle(t)$ flips sign between $t=0.030$ and $t=0.050$, whereas the exact $k=2$ boundary mode $c_2(t) = \frac{\sqrt{2}}{\pi^2}e^{-\pi^2 t}(1-e^{-\pi^2 t}) > 0$ never cancels.}
-  \label{fig:curl}
-\end{figure}
-
-% ============================================================================
-\section{Constructive Baseline \& Where Actions Stop Being Enough}\label{sec:aijepa}
-% ============================================================================
-
-We now use controlled kinematics as our constructive baseline:
-\begin{equation}\label{eq:controlled_dyn}
-  z_{t+1} = \Pi_\Omega\!\left(z_t + \delta\big(m(z_t) + R(z_t)\,a_t\big)\right),
-\end{equation}
-where $m : \Omega \to \mathbb{R}^d$ is smooth drift, $R(z) \in O(d)$ is an unknown egocentric frame, $a_t \in \mathbb{R}^{d_a}$, and $\Pi_\Omega$ enforces contact projection. Removing all marginal regularizers, \textbf{AI-JEPA} trains $(f, \hat{m}, B)$ with $B(h) \in O(d)$ via the Huber-robust velocity loss:
-\begin{equation}\label{eq:aijepa}
-  \mathcal{L}_{\mathrm{AI}}(f, \hat{m}, B) := \mathbb{E}\!\left[\rho_\tau\!\left(\frac{f(x_{t+1}) - f(x_t)}{\delta} - \hat{m}(f(x_t)) - B(f(x_t))\,a_t\right)\right].
-\end{equation}
-
-\begin{assumption}[Scoped Constructive Hypotheses]\label{assump:main}
-\leavevmode
-\begin{enumerate}
-  \item[\textbf{(A1)}] \textbf{Connected Interior \& Regularity:} $U = \intdom(\Omega)$ is connected; $g$ is $C^2$ injective; $h = f \circ g \in C^2(U \times \mathcal{U}; \mathbb{R}^d)$ for Theorem~\ref{thm:koszul}, and $h \in C^{1,1}(\bar{U}; \mathbb{R}^d) = W^{2,\infty}(U; \mathbb{R}^d)$ with Lipschitz Jacobian constant $L_J = \|\nabla^2 h\|_{L^\infty(U)} < \infty$ for Theorem~\ref{thm:fjm}.
-  \item[\textbf{(A2)}] \textbf{Independent Nuisance:} $u_{t+1} \perp\!\!\!\perp (z_t, u_t, a_t, z_{t+1})$ with non-degenerate support $\mathcal{U}$.
-  \item[\textbf{(A3)}] \textbf{Full-Rank Known-$\delta$ Interior Excitation:} $\delta > 0$ is known and constant, $d_a = d$, and conditioned on $z_t \in U$, $a_t$ has full-rank support around $0$ (for Theorem~\ref{thm:fjm}: bounded $\|a_t\|_2 \le A_{\max}$ and $\Cov(a_t \mid z_t) \succeq \sigma_{\min}^2 I_d$ on $U_\delta := \{z \in U : \dist(z, \partial\Omega) > \delta V_{\max}\}$, $V_{\max} := \|m\|_\infty + \|R\|_\infty A_{\max}$).
-  \item[\textbf{(A4)}] \textbf{Orthogonal Action Frame:} $R(z) \in O(d)$ and $B(h) \in O(d)$ (for Theorem~\ref{thm:fjm}: consistent orientation $\det(B(h(z))R(z)^\top) \equiv s_0 \in \{\pm 1\}$).
-\end{enumerate}
-\end{assumption}
-
-\begin{theorem}[Global Rigid Identifiability via Koszul Rigidity]\label{thm:koszul}
-Under Assumption~\ref{assump:main} (A1--A4), if $(f, \hat{m}, B)$ achieves zero interior prediction residual on $U$ as $\delta \to 0^+$, then $h(z, u) = \tilde{h}(z)$ eliminates nuisance completely and $\tilde{h}(z) = Qz + b$ for constants $Q \in O(d)$ and $b \in \mathbb{R}^d$ on $U$, independent of $\Omega$, $p(z)$, or $R(z)$.
-\end{theorem}
-
-\paragraph{Proof Idea \& Honest Scope of Theorem~\ref{thm:koszul} (Full proofs in Appendix~\ref{app:thm34}).}
-Interior conditional independence of $u_{t+1}$ eliminates $u$, leaving $J_{\tilde{h}}(z) R(z) = B(\tilde{h}(z)) \in O(d)$ and Euclidean pullback $J_{\tilde{h}}^\top J_{\tilde{h}} = I_d$. Differentiating and alternating metric antisymmetry $A_{ijk} = -A_{ikj}$ with Schwarz symmetry $A_{ijk} = A_{jik}$ six times (Koszul vanishing) yields $\nabla^2 \tilde{h} \equiv 0$, so connectedness of $U$ forces $\tilde{h}(z) = Qz + b$ globally. \emph{Scope:} Rigidity relies strictly on interior free-motion transitions, constant known $\delta$, and full-rank excitation ($d_a \ge d$). Empirically at small $\delta = 0.06$ with rare wall contacts, MSE and Huber perform identically ($0.9994$ vs.\ $0.9994$), while Huber ($\rho_\tau$) prevents $O(1/\delta)$ boundary-reflection impulses from dominating quadratic gradients as $\delta \to 0^+$.
-
-\begin{theorem}[Finite-Step Stability under $C^{1,1}$ Regularity]\label{thm:fjm}
-Under Assumption~\ref{assump:main} (A1--A4) on the contact-free Lipschitz subdomain $U_\delta \subset U$, a scene-only encoder $h \in C^{1,1}(\bar{U}; \mathbb{R}^d)$ with $\mathbb{E}[a_t \mid z_t] = \mu_a(z_t)$ absorbed into $\hat{m}(h)$ (Part~A.2) satisfies $E_{\mathrm{tay}} \le \frac{1}{4} L_J^2 V_{\max}^4 \delta^2 = O(\delta^2)$ and, for constants $Q \in O(d)$ and $b \in \mathbb{R}^d$,
-\begin{equation}\label{eq:fjm_bound}
-  \frac{1}{|U_\delta|} \int_{U_\delta} \|h(z) - (Qz + b)\|_2^2\,dz
-  \;\le\; \frac{2\,C_{\mathrm{PW}}(U_\delta)\,C_{\mathrm{FJM}}(U_\delta)}{\sigma_{\min}^2}\left(\varepsilon_{\mathrm{pred}}^2 + E_{\mathrm{tay}}\right).
-\end{equation}
-\end{theorem}
-
-\subsection{Where Actions Alone Stop Being Enough (Parts A.1--A.3)}
-
-Theorem~\ref{thm:koszul} also pinpoints the exact structural boundaries beyond which action-isometry alone breaks or requires lifting (full proofs in Appendix~\ref{app:extensions}):
-\begin{enumerate}
-  \item \textbf{State-Dependent Step Size / Anisotropic Control Metrics $G(z) \in GL(d)$ (Part~A.1).} Replacing $R(z) \in O(d)$ with any $C^2$ matrix $G(z) \in GL(d)$ (including unknown state-dependent step size $\delta(z) R(z)$) forces the pullback metric $J_{\tilde{h}}(z)^\top J_{\tilde{h}}(z) = (G(z) G(z)^\top)^{-1} =: g_{\mathrm{ctrl}}(z)$. Zero residual is achievable iff $(U, g_{\mathrm{ctrl}})$ is flat ($\Riem(g_{\mathrm{ctrl}}) \equiv 0$), and global affine recovery holds iff $g_{\mathrm{ctrl}}$ is constant. For conformal $G(z) = (1 + \|z\|_2^2)^{-1} I_2$, $g_{\mathrm{ctrl}}(z) = (1 + \|z\|_2^2)^2 I_2$ has Gaussian curvature $K(z) = -4/(1 + \|z\|_2^2)^4 \neq 0$, obstructing any $B \in O(2)$ encoder.
-  \item \textbf{Underactuation ($d_a < d$) and Contact-Separation Rank Drop (Part~A.3).} For second-order kinematics $v_{t+1} = v_t + \delta(f_0(q_t, v_t) + R(q_t)a_t) + O(\delta^2)$, $q_{t+1} = q_t + \delta v_{t+1} + O(\delta^3)$ ($d_a = d < 2d$) with position-only observations $x_t = g(q_t, u_t)$, Proposition~\ref{prop:lifting} (Appendix~\ref{app:extensions}) proves that 2-frame velocity lifting $\hat{v}_t = (h_t - h_{t-1})/\delta$ with second-order difference $(h_{t+1} - 2h_t + h_{t-1})/\delta^2$ eliminates $u_{t+1}$ first and jointly recovers $(q_t, v_t)$ up to a shared $Q \in O(d)$. However, in manipulation tasks like Push-T where a pusher breaks contact with a passive object, instantaneous control rank drops ($d_{\mathrm{eff}} < d$), so single-step action-isometry cannot identify unactuated object coordinates during separation.
-  \item \textbf{Non-Local Wall-Projection Planning.} Even exact local geometry $(Q, b)$ in interior $U$ does not encode non-local contact projections $\Pi_\Omega$ across obstacles unless the rollout model learns boundary dynamics globally (Section~\ref{sec:tworoom}).
-\end{enumerate}
-
-% ============================================================================
-\section{Experiments: Fair Metrics, Extensions, and Two-Room Planning}\label{sec:exp}
-% ============================================================================
-
-\paragraph{Unified Fair Metrics \& Action-Conditioned Baseline.}
-To evaluate whitened and action-conditioned baselines fairly without penalizing global scale~\cite{klindt2026when}, every experiment reports: (i) \textbf{Lin $R^2$} (unconstrained affine fit $Ah + c \to z$); (ii) \textbf{Scaled Orth $R^2$} (optimal isotropic scale $s^*$ on Procrustes alignment $P = UV^\top$ from thin SVD of $h_c^\top z_c$: $1 - \sum\|z_{c,i} - s^* P^\top h_{c,i}\|_2^2 / \mathrm{SS}_{\mathrm{tot}, z}$); and (iii) \textbf{Unit Orth $R^2$ ($c=1$)} (exact $s=1$ Procrustes fit). We also add action-conditioned \textbf{LeWorldModel} (\texttt{LeWM}: identical encoder + 2-layer SiLU predictor $\hat{h}_{t+1} = h_t + p_\phi([h_t, a_t])$ + SIGReg $\lambda = 0.5$)~\cite{maes2026leworldmodel}.
-
-\subsection{State-Space, Pixel-Space, and Part B Extensions}
-
-Table~\ref{tab:main_bench} (3 seeds each; full hyperparameter and extended tables in Appendix~\ref{app:exp}) summarizes our core state-space (\texttt{train\_aijepa.py}, 1200 steps, $\delta=0.06$), $64 \times 64$ RGB pixel (\texttt{train\_pixel.py}, 800 steps, $\delta=0.10$, CoordConv + Spatial-Softmax CNN with flickering stripes/tint/blob distractors), and Part~B extension benchmarks (\texttt{extensions\_benchmark.py}, 1500 steps):
-\begin{itemize}
-  \item \textbf{Fair Scale Separation in State Space:} Under \texttt{Scaled Orth $R^2$}, \texttt{LeJEPA}, \texttt{Whiten}, and \texttt{LeWM} perform substantially better than \texttt{Unit Orth $R^2$} suggests ($0.7767$--$0.9346$ on Triangle and L-Room), confirming that unit-scale Procrustes penalized global scaling. Nevertheless, \texttt{AI-JEPA (ego)} achieves $0.9994$ (Triangle) and $0.9992$ (L-Room) across all three metrics, whereas removing $B \in O(2)$ (\texttt{no-orth B}) collapses recovery ($0.0010$ / $0.0005$ Unit Orth $R^2$, $1.34\%$--$2.51\%$ nuisance; Appendix Figure~\ref{fig:embeddings}).
-  \item \textbf{Raw $64 \times 64$ Pixels with Flickering Distractors:} Passive and SIGReg-regularized baselines (\texttt{LeJEPA}, \texttt{Whiten}, \texttt{LeWM}) leak $18.2\%$--$53.9\%$ nuisance variance into latents (\texttt{Scaled Orth $R^2$} $\le 0.6572$, \texttt{LeWM} $0.1885$ / $0.1220$), whereas \texttt{AI-JEPA (ego)} achieves \texttt{Scaled Orth $R^2$} $= 0.9998$ (Triangle) and $0.9998$ (L-Room) with $0.0000$ nuisance.
-  \item \textbf{Part~B Algorithmic Extensions ($SO(3)$, Stiefel $d_{\mathrm{lat}} > d$, Push-Box):} On the 3D ordered simplex $\Omega_{\Delta,3}$ ($d=3$), both skew-symmetric \texttt{matrix\_exp} and Cayley $SO(3)$ parameterizations attain $0.9987$ Scaled Orth $R^2$ (vs.\ \texttt{LeWM} $0.6698$). With over-parameterized latents $d_{\mathrm{lat}} \in \{4, 8\}$, differentiable polar Stiefel frames $B(h) \in \mathrm{St}(2, d_{\mathrm{lat}})$ attain $0.9992$--$0.9995$ Scaled Orth $R^2$ with $\le 0.03\%$ extra-dimension energy (vs.\ $43.0\%$--$55.6\%$ in \texttt{LeWM}). On damped inertial Push-Box in $\Omega_{\mathrm{L}}$, 1-frame \texttt{AI-JEPA} is velocity-blind (Vel Scaled Orth $R^2 = 0.0024$), while 2-frame velocity lifting (Part~A.3) recovers both position ($0.9827$) and velocity ($0.9410$) cleanly (Appendix~\ref{app:exp}).
-\end{itemize}
-
-\begin{table}[t]
-\centering
-\caption{Core state-space ($4\to 2$ MLP) and $64\times 64$ RGB pixel benchmarks (3 seeds each), plus Part~B.1 $SO(3)$ 3D simplex $\Omega_{\Delta,3}$ ($6\to 3$ MLP), reporting all three fair metrics and nuisance fraction.}
-\label{tab:main_bench}
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{llcccc}
-\toprule
-Regime / Domain & Method & Lin $R^2$ & Scaled Orth $R^2$ & Unit Orth $R^2$ ($c=1$) & Nuis.\ Frac. \\
-\midrule
-State: Triangle & LeJEPA (SIGReg)     & $0.9283 \pm 0.0009$ & $0.8875 \pm 0.0038$ & $0.5421 \pm 0.0138$ & $0.0000 \pm 0.0000$ \\
-State: Triangle & Whiten JEPA         & $0.9214 \pm 0.0071$ & $0.8272 \pm 0.0081$ & $-0.5560 \pm 0.0480$ & $0.0000 \pm 0.0000$ \\
-State: Triangle & LeWorldModel (ego)  & $0.8396 \pm 0.0094$ & $0.7767 \pm 0.0061$ & $-0.4995 \pm 0.0371$ & $0.0000 \pm 0.0000$ \\
-State: Triangle & AI-JEPA (ego)       & $\mathbf{0.9994} \pm 0.0002$ & $\mathbf{0.9994} \pm 0.0002$ & $\mathbf{0.9994} \pm 0.0002$ & $0.0000 \pm 0.0000$ \\
-State: Triangle & AI-JEPA (no-orth B) & $0.7753 \pm 0.0694$ & $0.7380 \pm 0.0351$ & $0.0010 \pm 0.0004$ & $0.0134 \pm 0.0088$ \\
-\midrule
-State: L-Room   & LeJEPA (SIGReg)     & $0.9520 \pm 0.0024$ & $0.9325 \pm 0.0029$ & $0.7740 \pm 0.0033$ & $0.0000 \pm 0.0000$ \\
-State: L-Room   & Whiten JEPA         & $0.9688 \pm 0.0004$ & $0.9315 \pm 0.0022$ & $0.2613 \pm 0.0184$ & $0.0000 \pm 0.0000$ \\
-State: L-Room   & LeWorldModel (ego)  & $0.9645 \pm 0.0011$ & $0.9346 \pm 0.0008$ & $0.4201 \pm 0.0036$ & $0.0000 \pm 0.0000$ \\
-State: L-Room   & AI-JEPA (ego)       & $\mathbf{0.9993} \pm 0.0004$ & $\mathbf{0.9992} \pm 0.0004$ & $\mathbf{0.9992} \pm 0.0004$ & $0.0000 \pm 0.0000$ \\
-\midrule
-Pixel: Triangle & LeWorldModel (ego)  & $0.2197 \pm 0.1024$ & $0.1885 \pm 0.0832$ & $0.0001 \pm 0.0000$ & $0.5392 \pm 0.3036$ \\
-Pixel: Triangle & AI-JEPA (ego)       & $\mathbf{0.9999} \pm 0.0000$ & $\mathbf{0.9998} \pm 0.0000$ & $\mathbf{0.9998} \pm 0.0001$ & $\mathbf{0.0000} \pm 0.0000$ \\
-Pixel: L-Room   & LeWorldModel (ego)  & $0.2188 \pm 0.1823$ & $0.1220 \pm 0.0891$ & $0.0001 \pm 0.0001$ & $0.4286 \pm 0.3405$ \\
-Pixel: L-Room   & AI-JEPA (ego)       & $\mathbf{0.9998} \pm 0.0001$ & $\mathbf{0.9998} \pm 0.0001$ & $\mathbf{0.9997} \pm 0.0002$ & $\mathbf{0.0000} \pm 0.0000$ \\
-\midrule
-3D $SO(3)$: $\Omega_{\Delta,3}$ & LeWorldModel (ego) & $0.8505 \pm 0.0994$ & $0.6698 \pm 0.1290$ & $-1.5965 \pm 0.2695$ & $0.0000 \pm 0.0000$ \\
-3D $SO(3)$: $\Omega_{\Delta,3}$ & AI-JEPA ($\exp$) & $\mathbf{0.9988} \pm 0.0001$ & $\mathbf{0.9987} \pm 0.0002$ & $\mathbf{0.9987} \pm 0.0002$ & $0.0000 \pm 0.0000$ \\
-3D $SO(3)$: $\Omega_{\Delta,3}$ & AI-JEPA (Cayley) & $\mathbf{0.9988} \pm 0.0002$ & $\mathbf{0.9987} \pm 0.0002$ & $\mathbf{0.9987} \pm 0.0002$ & $0.0000 \pm 0.0000$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Two-Room Closed-Loop MPC/CEM Planning Diagnostic}\label{sec:tworoom}
-
-To test whether recovered Euclidean geometry improves downstream control over \texttt{LeWorldModel}, we construct a continuous Two-Room world $\Omega_{\mathrm{2R}} = [-1,1]^2 \setminus ([-0.08, 0.08] \times \{|y| > 0.28\})$ with a central doorway, training both models identically on offline random-walk data across 5 seeds ($0..4$) and evaluating closed-loop Cross-Entropy Method (CEM) planning ($H = 12$, $T_{\mathrm{ep}} = 45$, 10 cross-room + 10 same-room goals per seed; \texttt{tworoom\_planning.py}).
-
-\begin{table}[t]
-\centering
-\caption{Two-Room ($\Omega_{\mathrm{2R}}$) closed-loop CEM planning across 5 seeds (0--4). Decision Gate: \textbf{FAIL} because \texttt{state\_ego} ties on \texttt{Cross Succ} ($0.780$ vs.\ $0.780$), despite decisive pixel dominance.}
-\label{tab:tworoom}
-\scriptsize
-\setlength{\tabcolsep}{2.4pt}
-\begin{tabular}{llcccccc}
-\toprule
-Regime & Method & ScOrth $R^2$ & Unit $R^2$ & Nuis.\ Frac. & Cross Succ.\ $\uparrow$ & Cross Dist $\downarrow$ & All Succ.\ $\uparrow$ \\
-\midrule
-State (Allo) & LeWorldModel & $0.9696 \pm 0.0121$ & $-0.6359 \pm 0.0521$ & $0.0000$ & $\mathbf{0.760} \pm 0.080$ & $\mathbf{0.170} \pm 0.059$ & $\mathbf{0.880} \pm 0.040$ \\
-State (Allo) & AI-JEPA      & $\mathbf{0.9997} \pm 0.0000$ & $\mathbf{0.9995} \pm 0.0000$ & $0.0000$ & $0.740 \pm 0.080$ & $0.184 \pm 0.075$ & $0.870 \pm 0.040$ \\
-\midrule
-State (Ego)  & LeWorldModel & $0.9788 \pm 0.0050$ & $-0.6726 \pm 0.0094$ & $0.0000$ & $\mathbf{0.780} \pm 0.098$ & $0.153 \pm 0.062$ & $\mathbf{0.890} \pm 0.049$ \\
-State (Ego)  & AI-JEPA      & $\mathbf{0.9994} \pm 0.0003$ & $\mathbf{0.9991} \pm 0.0004$ & $0.0000$ & $\mathbf{0.780} \pm 0.040$ & $\mathbf{0.152} \pm 0.033$ & $\mathbf{0.890} \pm 0.020$ \\
-\midrule
-Pixel (Ego)  & LeWorldModel & $0.0801 \pm 0.0637$ & $0.0000 \pm 0.0000$ & $0.7196$ & $0.000 \pm 0.000$ & $0.982 \pm 0.233$ & $0.020 \pm 0.024$ \\
-Pixel (Ego)  & AI-JEPA      & $\mathbf{0.9999} \pm 0.0000$ & $\mathbf{0.9996} \pm 0.0000$ & $\mathbf{0.0000}$ & $\mathbf{0.740} \pm 0.049$ & $\mathbf{0.181} \pm 0.059$ & $\mathbf{0.870} \pm 0.024$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.90\linewidth]{figures/fig5_tworoom_planning.pdf}
-  \caption{\textbf{Two-Room Representation vs.\ Closed-Loop Planning Diagnostic.} \emph{Left:} In state space, \texttt{LeWorldModel} achieves $0.9788$ Scaled Orth $R^2$ (obscured under Unit Orth $R^2 = -0.6726$), whereas in $64\times 64$ pixels with distractors it collapses ($0.0801$) while \texttt{AI-JEPA} holds $0.9999$. \emph{Right:} Cross-room CEM ties in state space ($0.780$ vs.\ $0.780$) while \texttt{AI-JEPA} dominates in pixels ($0.740$ vs.\ $0.000$).}
-  \label{fig:tworoom}
-\end{figure}
-
-Table~\ref{tab:tworoom} and Figure~\ref{fig:tworoom} reveal a sharp diagnostic split:
-\begin{itemize}
-  \item \textbf{Pixels with Flickering Distractors (\texttt{pixel\_ego}):} \texttt{LeWorldModel}'s SIGReg objective absorbs $71.96\%$ visual nuisance variance (\texttt{Scaled Orth $R^2$} $= 0.0801$), causing total CEM planning collapse ($0.000$ cross-room success), while \texttt{AI-JEPA} achieves $0.9999$ Scaled Orth $R^2$, $0.0000$ nuisance, and $0.740 \pm 0.049$ cross-room success.
-  \item \textbf{State Space (\texttt{state\_ego} Gate = \texttt{FAIL}):} Evaluated by \texttt{Scaled Orth $R^2$}, \texttt{LeWorldModel} already recovers $0.9788$ geometry in state space and ties \texttt{AI-JEPA} on cross-room success ($0.780 \pm 0.098$ vs.\ $0.780 \pm 0.040$; final distance $0.153$ vs.\ $0.152$). Neither model captures non-local wall-projection geometry $\Pi_{\mathrm{2R}}$ in open-loop rollouts, hitting walls on $22.2\%$--$22.5\%$ of steps when straight-line CEM proposals hit the partition away from the doorway.
-\end{itemize}
-
-% ============================================================================
-\section{Lean 4 Audit and Conclusion}\label{sec:lean}
-% ============================================================================
-
-Our Lean~4 library \texttt{ContactJEPA} (\texttt{v4.28.0} + Mathlib~\texttt{v4.28.0}, \texttt{autoImplicit = false}) was audited across all modules, eliminating an earlier unsound global axiom in \texttt{NeumannWall.lean} by scoping it to an explicit \texttt{Neumann\allowbreak Spectral\allowbreak Problem} structure, adding formal \texttt{HasDerivAt} links and the all-$t>0$ Dirichlet positivity lemma \texttt{two\_mode\_dirichlet\_pos} in \texttt{HelmholtzCurl.lean}, and adding \texttt{Extensions.lean} (Parts~A.1--A.3 and Part~B). All \textbf{33 theorems across 5 modules} build cleanly via \texttt{lake build} with \textbf{0 errors, 0 \texttt{sorry}s, and 0 custom axioms} (standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} only; complete audit in Appendix~\ref{app:lean}).
-
-\paragraph{Conclusion.} Actions alone give a world model exact Euclidean geometry on bounded contact worlds in the interior free-motion regime with constant step size, full-rank excitation, and orthogonal action frames---decisively eliminating visual distractors where SIGReg-based world models fail. They stop being enough when control metrics become non-flat ($G(z) \notin O(d)$), when contact separation drops control rank, or when multi-step planning requires modeling non-local contact boundaries.
-
-% ============================================================================
-% Bibliography
-% ============================================================================
-\begin{thebibliography}{15}
-
-\bibitem{ahuja2022properties}
-K.~Ahuja, J.~S. Hartford, and Y.~Bengio.
-\newblock Properties from mechanisms: An equivariance perspective on identifiable representation learning.
-\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2022.
-\newblock arXiv:2110.02418.
-
-\bibitem{balestriero2025lejepa}
-R.~Balestriero and Y.~LeCun.
-\newblock {LeJEPA}: Provable and scalable self-supervised learning without the heuristics.
-\newblock \emph{arXiv preprint arXiv:2511.08544}, 2025.
-
-\bibitem{franzius2007unsupervised}
-M.~Franzius, H.~Sprekeler, and L.~Wiskott.
-\newblock Slowness and sparseness lead to place, head-direction, and spatial-view cells.
-\newblock \emph{PLoS Computational Biology}, 3(8):e166, 2007.
-
-\bibitem{friesecke2002theorem}
-G.~Friesecke, R.~D. James, and S.~M\"uller.
-\newblock A theorem on geometric rigidity and the derivation of nonlinear plate theory from three-dimensional elasticity.
-\newblock \emph{Communications on Pure and Applied Mathematics}, 55(11):1461--1506, 2002.
-
-\bibitem{kang2026anisotropic}
-M.~Kang, Y.~Oh, S.~Kim, and J.~Lee.
-\newblock Anisotropic representations improve planning in {JEPA} world models.
-\newblock \emph{arXiv preprint arXiv:2609.37441}, 2026.
-
-\bibitem{klindt2026when}
-D.~Klindt, Y.~LeCun, and R.~Balestriero.
-\newblock When does {LeJEPA} learn a world model?
-\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026.
-\newblock arXiv:2605.26379.
-
-\bibitem{liu2026act}
-Y.~Liu, Z.~Huang, and J.~Q. Shi.
-\newblock I act therefore I am: When is {JEPA}'s action-conditioning enough to learn causal mechanisms?
-\newblock \emph{arXiv preprint arXiv:2609.31161}, 2026.
-
-\bibitem{maes2026leworldmodel}
-L.~Maes, Q.~Le~Lidec, D.~Scieur, Y.~LeCun, and R.~Balestriero.
-\newblock {LeWorldModel}: Stable end-to-end joint-embedding predictive architecture from pixels.
-\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026.
-\newblock arXiv:2603.19312.
-
-\bibitem{nicollier2026beyond}
-L.~Nicollier, E.~Meinhardt-Llopis, M.~Pic, P.~Mus\'e, and G.~Facciolo.
-\newblock Beyond {G}aussian worlds: Latent geometry matters for {JEPAs}.
-\newblock \emph{arXiv preprint arXiv:2609.21656}, 2026.
-
-\bibitem{sprekeler2011relation}
-H.~Sprekeler.
-\newblock On the relation of {Slow Feature Analysis} and {Laplacian Eigenmaps}.
-\newblock \emph{Neural Computation}, 23(12):3287--3302, 2011.
-
-\bibitem{toso2026preserving}
-L.~F. Toso, Y.~LeCun, J.~Anderson, and O.~Bounou.
-\newblock Preserving unstable modes through inverse dynamics in {JEPA} world models.
-\newblock \emph{arXiv preprint arXiv:2610.07540}, 2026.
-
-\bibitem{xu2026good}
-A.~Xu.
-\newblock Good views are not enough: Global counterexamples for {G}aussian-regularized {JEPAs}.
-\newblock \emph{arXiv preprint arXiv:2611.12137}, 2026.
-
-\bibitem{zhang2026frozen}
-T.~Zhang, C.-Y. Liu, et~al.
-\newblock Frozen in a frame: The velocity blind spot in {JEPA} world models.
-\newblock \emph{arXiv preprint arXiv:2610.04585}, 2026.
-
-\bibitem{zhang2026identifiability}
-X.~Zhang, et~al.
-\newblock On the identifiability of controlled world models.
-\newblock \emph{arXiv preprint arXiv:2607.22430}, 2026.
-
-\bibitem{zheng2026dsreg}
-Y.~Zheng, D.~Klindt, R.~Balestriero, and B.~Sch\"olkopf.
-\newblock {DSReg}: Provably recovering individual world latents without reconstruction.
-\newblock \emph{arXiv preprint arXiv:2610.09457}, 2026.
-
-\end{thebibliography}
-
-% ============================================================================
-% Appendices
-% ============================================================================
 \newpage
-\appendix
+\head{2\quad How the wall breaks symmetry}
+\noindent
+Write $P_t$ for the one-particle semigroup and $S$ for sorting in increasing order. On the entire cube define
+\[
+ F_{t,k}(x)=(P_t^{\otimes n}S_k)(x),\qquad 1\le k\le n .
+\]
+On $D$ this is the conditional mean of the $k$th ordered position at time $t$ given $Z_0=x$. Indeed, permuting the starting labels leaves the sorted transition law unchanged. The cube formula supplies a smooth extension to the walls for $t>0$, so no corner regularity theorem on $D$ is needed.
 
-\section{Full Proof and SFA Verification for Theorem~\ref{thm:neumann}}\label{app:thm1}
-
-\begin{proof}[Proof of Theorem~\ref{thm:neumann}]
-Consider $L^2([-L, L], p)$ with inner product $\langle u, v \rangle_{L^2(p)} := \int_{-L}^L u(z) v(z) p(z)\,dz$, where $p(z) = Z_V^{-1} e^{-V(z)}$ satisfies $0 < c_{\min} \le p(z) \le c_{\max} < \infty$ on $[-L, L]$. Writing the drift-Laplacian in Sturm--Liouville divergence form, $-\mathcal{D}_p u = -\frac{1}{p(z)} \frac{d}{dz}(p(z) u'(z))$, integration by parts yields
-\begin{equation}
-  \langle -\mathcal{D}_p u, v \rangle_{L^2(p)}
-  = -\Big[p(z)\,u'(z)\,v(z)\Big]_{-L}^L + \int_{-L}^L u'(z)\,v'(z)\,p(z)\,dz.
-\end{equation}
-On $\operatorname{Dom}(\mathcal{D}_p) = \{u \in H^2([-L, L]) : u'(\pm L) = 0\}$, $-\mathcal{D}_p$ is self-adjoint with quadratic form $\mathcal{E}_p(u) := \int_{-L}^L (u'(z))^2 p(z)\,dz$. By Rellich--Kondrachov compact embedding of $H^1([-L, L])$ into $L^2([-L, L], p)$, $-\mathcal{D}_p$ has discrete spectrum $0 = \lambda_0 < \lambda_1 \le \lambda_2 \le \cdots \to \infty$ and an $L^2(p)$-orthonormal eigenbasis $\{\phi_m\}_{m \ge 0}$ with $\phi_0 \equiv 1$, $\mathbb{E}_p[\phi_m] = 0$, $\phi_m'(\pm L) = 0$, and $T_t \phi_m = e^{-\lambda_m t} \phi_m$.
-
-\noindent\textbf{SFA Rayleigh--Ritz Characterization.}
-As shown in Slow Feature Analysis on bounded spatial domains~\cite{franzius2007unsupervised,sprekeler2011relation}, minimizing $\mathcal{E}_p(u)$ over centered unit-variance $H^1([-L, L])$ functions imposes no explicit boundary constraint, yet any minimizer satisfies the Euler--Lagrange equation $-(pu')' = \lambda_1 p u$ and the natural homogeneous Neumann condition $u'(\pm L) = 0$ (Part~3). Since $\tilde{z}'(z) = 1/\sqrt{\Var_p(z)} \neq 0$, $\tilde{z} \notin \operatorname{Dom}(\mathcal{D}_p)$ and therefore $\tilde{z}$ cannot lie in the $\lambda_1$-eigenspace $E_{\lambda_1}$. Expanding $\tilde{z} = \sum_{m=1}^\infty c_m \phi_m$ with $\sum_{m=1}^\infty c_m^2 = 1$ forces $\sum_{m \in S} c_m^2 > 0$ on $S := \{m \ge 1 : \lambda_m > \lambda_1\}$, giving
-\begin{equation}
-  \mathcal{E}_p(\tilde{z}) = \frac{1}{\Var_p(z)} = \sum_{m=1}^\infty c_m^2 \lambda_m = \lambda_1\Big(1 - \sum_{m \in S} c_m^2\Big) + \sum_{m \in S} c_m^2 \lambda_m > \lambda_1.
-\end{equation}
-Moreover, for every lag $t > 0$,
-\begin{equation}
-  \mathcal{L}_t(\tilde{z}) = 2\Big(1 - \sum_{m=1}^\infty c_m^2 e^{-\lambda_m t}\Big) > 2(1 - e^{-\lambda_1 t}) = \mathcal{L}_t(\phi_1).
-\end{equation}
-For 1D RBM ($V \equiv 0$) on $[-1, 1]$, $\phi_1(z) = \sqrt{2}\sin(\frac{\pi z}{2})$ has $\lambda_1 = \frac{\pi^2}{4} \approx 2.467401 < 3 = \mathcal{E}_p(\tilde{z})$, an exact analytical gap of $3 - \frac{\pi^2}{4} \approx 0.532599$.
-\end{proof}
-
-Figure~\ref{fig:neumann} and Table~\ref{tab:thm1} report our deterministic P1 finite-element verification ($N = 400$) for Truncated-Gaussian Reflected OU ($V(z) = z^2/2$) across $L \in \{0.5, 1.0, 1.5, 2.0, 3.0\}$.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.92\linewidth]{figures/fig1_neumann_wall.pdf}
-  \caption{\textbf{The Neumann Boundary Wall (Theorem~\ref{thm:neumann}).} \emph{Left:} Optimal whitened passive representation $\phi_1(z)$ vs.\ true linear coordinate $\tilde{z}(z)$ on $[-1, 1]$ under Truncated-Gaussian Reflected OU ($V(z)=z^2/2$). \emph{Right:} Strict energy gap $1/\Var(z) - \lambda_1 > 0$ and wall-to-center slope ratio across $L \in [0.5, 3.0]$ (P1 FEM, $N=400$).}
-  \label{fig:neumann}
-\end{figure}
-
-\begin{table}[t]
-\centering
-\caption{Exact P1 FEM verification of Theorem~\ref{thm:neumann} on Truncated-Gaussian Reflected OU ($V(z) = z^2/2$) on $[-L, L]$ ($N=400$). Analytical RBM on $[-1, 1]$ gives $\lambda_1 = \pi^2/4 = 2.467401$ and gap $= 0.532599$ (P1 FEM: $\lambda_1 = 2.467414$, gap $= 0.532586$, wall/center slope $= 0.00393$).}
-\label{tab:thm1}
-\small
-\begin{tabular}{cccccc}
-\toprule
-Width $L$ & $\Var(z)$ & Linear $1/\Var(z)$ & Optimal $\lambda_1$ & Strict Energy Gap & Wall / Center Slope \\
-\midrule
-0.5 & 0.08059 & 12.408618 & 10.377817 & 2.030801 & 0.00418 \\
-1.0 & 0.29113 & 3.434950 & 3.000007 & 0.434943 & 0.00500 \\
-1.5 & 0.55152 & 1.813156 & 1.669302 & 0.143854 & 0.00661 \\
-2.0 & 0.77374 & 1.292422 & 1.242986 & 0.049435 & 0.00934 \\
-3.0 & 0.97334 & 1.027393 & 1.023929 & 0.003465 & 0.01974 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% ============================================================================
-\section{Complete Proof and Lag Verification for Theorem~\ref{thm:curl}}\label{app:thm2}
-% ============================================================================
-
-\begin{proof}[Proof of Theorem~\ref{thm:curl}]
-\textbf{Part 1 (Hamiltonian Flow and First Variation).}
-Let $p = \operatorname{Unif}(\Omega)$. For any $h$ with $h_\# p = p$, $\mathcal{L}_t(h) = 2\,\mathbb{E}_p[\|Z_0\|_2^2] - 2 J(h)$ with $J(h) := \langle h, T_t h \rangle_{L^2(p)}$. Given $\psi \in C^2(\bar{\Omega}; \mathbb{R})$ with $\psi|_{\partial\Omega} = 0$ and $\nabla\psi|_{\partial\Omega} = 0$, $v := \nabla^\perp \psi = (\partial_2\psi, -\partial_1\psi)$ satisfies $\divg v \equiv 0$ and $v|_{\partial\Omega} \equiv 0$. Its flow $h_\varepsilon := \Phi_\varepsilon^v$ maps $\Omega$ diffeomorphically onto $\Omega$ with $\det(D\Phi_\varepsilon^v) \equiv 1$ by Liouville's theorem, preserving $p$ for all $\varepsilon \in \mathbb{R}$. By self-adjointness of $T_t$ and Green's theorem (with boundary term vanishing since $\psi|_{\partial\Omega} = 0$),
-\begin{equation}
-  \left.\frac{d}{d\varepsilon}\right|_{\varepsilon=0} J(h_\varepsilon)
-  = 2\langle v, F \rangle_{L^2(p)}
-  = \frac{2}{|\Omega|}\int_\Omega \psi(z)\,\curl(T_t \id)(z)\,dz, \qquad F := T_t \id.
-\end{equation}
-Note $F \in C^\infty(\intdom(\Omega))$ for every $t > 0$ by parabolic interior regularity. If $\curl(T_t \id)(z_0) \neq 0$ for some $z_0 \in \intdom(\Omega)$, continuity guarantees constant sign on a small ball $B_{r(t)}(z_0) \subset \intdom(\Omega)$. Taking a smooth bump $\psi_t \in C_c^\infty(B_{r(t)}(z_0))$ matching that sign makes $I_{\psi_t}(t) > 0$, or for any boundary-vanishing smooth $\psi_t$ with $I_{\psi_t}(t) \neq 0$, choosing $\sgn(\varepsilon_t) = \sgn(I_{\psi_t}(t))$ with $|\varepsilon_t| > 0$ sufficiently small yields $\mathcal{L}_t(h_{\varepsilon_t}^{(t)}) < \mathcal{L}_t(\id)$.
-
-\medskip\noindent\textbf{Part 2 (Rigorous Proof of $\curl(T_t \id) \not\equiv 0$ for ALL $t > 0$ on $\Omega_\triangle$).}
-On $\Omega_\triangle = \{-1 \le z_1 \le z_2 \le 1\}$, two elastically colliding 1D RBMs $(Z_{1,t}, Z_{2,t})$ have the joint law of the order statistics $(\min(X_t, Y_t), \max(X_t, Y_t))$ of independent 1D RBMs $X_t, Y_t$ on $[-1, 1]$ started at $X_0 = z_1$, $Y_0 = z_2$. Writing $g(x) := \mathbb{E}[X_t \mid X_0 = x]$ and $D(z_1, z_2) := \mathbb{E}[|X_t - Y_t| \mid X_0 = z_1, Y_0 = z_2]$,
-\begin{equation}
-\begin{aligned}
-  F_{1,2}(z_1, z_2) &= \frac{1}{2}\big(g(z_1) + g(z_2) \mp D(z_1, z_2)\big),\\
-  \curl(T_t \id)(z_1, z_2) &= \frac{1}{2}\big(g'(z_1) - g'(z_2) + (\partial_1 + \partial_2)D(z_1, z_2)\big).
-\end{aligned}
-\end{equation}
-Expand the 1D RBM transition density in the $L^2([-1,1], \frac{1}{2}dx)$-orthonormal Neumann cosine basis $\phi_0 \equiv 1$, $\phi_j(x) = \sqrt{2}\cos\!\big(\frac{j\pi(x+1)}{2}\big)$ ($j \ge 1$), $\lambda_j = \frac{j^2 \pi^2}{4}$:
-\begin{equation}
-  p_t(x, y) = \frac{1}{2}\sum_{j=0}^\infty e^{-\lambda_j t}\,\phi_j(x)\,\phi_j(y).
-\end{equation}
-For every $t > 0$, exponential decay $e^{-\lambda_j t}$ implies $g$ and $D$ are $C^\infty$ on $[-1, 1]^2$, and since $\phi_j'(-1) = 0$ for all $j \ge 0$, we have $g'(-1) = 0$ and $\partial_1 D(-1, z_2) = 0$ for all $z_2 \in [-1, 1]$. Restricting $\curl(T_t \id)$ to the left wall $z_1 = -1$ therefore gives
-\begin{equation}
-  C(-1, z_2) := \curl(T_t \id)(-1, z_2) = \frac{1}{2}\frac{d}{dz_2}\big(D(-1, z_2) - g(z_2)\big).
-\end{equation}
-We project $D(-1, \cdot) - g(\cdot)$ onto the single $k = 2$ mode $\phi_2(z_2) = -\sqrt{2}\cos(\pi z_2)$ ($\lambda_2 = \pi^2$):
-\begin{itemize}
-  \item For $g$: $g_2 := \frac{1}{2}\int_{-1}^1 y\,\phi_2(y)\,dy = 0$ because $y$ is odd and $\phi_2$ is even.
-  \item For $D$: expand $D(-1, z_2) = \sum_{j,k=0}^\infty e^{-(\lambda_j + \lambda_k)t} d_{jk} \phi_j(-1)\phi_k(z_2)$,\\ where $d_{jk} := \frac{1}{4}\int_{-1}^1\int_{-1}^1 |x-y|\,\phi_j(x)\phi_k(y)\,dx\,dy$. For $k = 2$:
-  \begin{enumerate}
-    \item $j = 0$: $\int_{-1}^1 |x-y|\,dx = 1 + y^2$, so $d_{0,2} = \frac{1}{4}\int_{-1}^1 (1+y^2)(-\sqrt{2}\cos(\pi y))\,dy = \frac{\sqrt{2}}{\pi^2}$.
-    \item $j \ge 1$ odd: $\phi_j(-x) = -\phi_j(x)$ while $\phi_2(-y) = \phi_2(y)$, so $(x,y) \mapsto (-x,-y)$ parity gives $d_{j,2} = 0$.
-    \item $j = 2m \ge 2$ even ($\phi_{2m}(x) = (-1)^m \sqrt{2}\cos(m\pi x)$): two integrations by parts yield $\int_{-1}^1 |x-y|\cos(m\pi x)\,dx = \frac{2(-1)^m - 2\cos(m\pi y)}{m^2 \pi^2}$. By orthogonality of $\cos(m\pi y)$ and $\cos(\pi y)$ on $[-1, 1]$, $d_{2m, 2} = 0$ for all $m \ge 2$, and for $m = 1$, $d_{2,2} = \frac{1}{2}\int_{-1}^1 \frac{-2-2\cos(\pi y)}{\pi^2}\cos(\pi y)\,dy = -\frac{1}{\pi^2}$.
-  \end{enumerate}
-\end{itemize}
-Using $\phi_0(-1) = 1$ and $\phi_2(-1) = \sqrt{2}$, the $\phi_2$-coefficient of $D(-1, \cdot) - g(\cdot)$ collapses \emph{identically} to the exact two-term Dirichlet series
-\begin{equation}
-  c_2(t) = e^{-\lambda_2 t}\big(d_{0,2} + \sqrt{2}\,d_{2,2}\,e^{-\lambda_2 t}\big) = \frac{\sqrt{2}}{\pi^2} e^{-\pi^2 t}\big(1 - e^{-\pi^2 t}\big) > 0 \qquad \forall t > 0.
-\end{equation}
-Integrating by parts against $\sin(\pi z_2)$ yields $\int_{-1}^1 C(-1, z_2)\sin(\pi z_2)\,dz_2 = \frac{1}{\pi} e^{-\pi^2 t}(1 - e^{-\pi^2 t}) > 0$ for every $t > 0$. Thus $C(-1, \cdot) \not\equiv 0$, and by continuity $\curl(T_t \id) \not\equiv 0$ on $\intdom(\Omega_\triangle)$ for \emph{every} $t > 0$.
-\end{proof}
-
-Table~\ref{tab:thm2_lags} verifies the lag sign flip of fixed $\psi_\triangle$ and strict descent across $t \in \{0.005, 0.030, 0.050, 0.400\}$ via $48 \times 48$ Duffy quadrature ($n_{\mathrm{modes}} = 200$), and Table~\ref{tab:thm2} reports the $t = 0.400$ $\varepsilon$-sweep.
-
-\begin{table}[t]
-\centering
-\caption{Lag sign checks for Theorem~\ref{thm:curl} ($N_q=48$ Duffy, $n_{\mathrm{modes}}=200$). Fixed $\psi_\triangle$ flips sign between $t=0.030$ and $t=0.050$ while matching $\sgn(\varepsilon) = \sgn(I_\triangle)$ achieves $\Delta \mathcal{L}_t < 0$; localized bumps $\psi_t$ achieve strict descent at every lag while $c_2(t) > 0$.}
-\label{tab:thm2_lags}
-\scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{ccccccccc}
-\toprule
-$t$ & Row-Sum Err & $I_\triangle(t)$ (Sign) & $\varepsilon_{\mathrm{test},\triangle}$ & $\Delta \mathcal{L}_t(\psi_\triangle)$ & $c_2(t)$ & $I_{\mathrm{bump}}(t)$ & $\Delta \mathcal{L}_t(\psi_t)$ & $|\Delta\mathbb{E}\|h\|^2|_{\mathrm{b}}$ \\
-\midrule
-0.005 & $6.14\times 10^{-11}$ & $-2.95\times 10^{-9}$ ($-$) & $-6.69\times 10^{-7}$ & $-2.89\times 10^{-15}$ & $0.00657$ & $+1.86\times 10^{-6}$ & $-1.00\times 10^{-9}$ & $9.97\times 10^{-21}$ \\
-0.030 & $3.55\times 10^{-14}$ & $-3.40\times 10^{-7}$ ($-$) & $-2.96\times 10^{-5}$ & $-1.51\times 10^{-11}$ & $0.02731$ & $+3.10\times 10^{-5}$ & $-3.74\times 10^{-8}$ & $6.36\times 10^{-20}$ \\
-0.050 & $2.55\times 10^{-14}$ & $+2.63\times 10^{-7}$ ($+$) & $+1.97\times 10^{-5}$ & $-7.77\times 10^{-12}$ & $0.03407$ & $+6.60\times 10^{-5}$ & $-1.04\times 10^{-7}$ & $1.12\times 10^{-19}$ \\
-0.400 & $3.77\times 10^{-15}$ & $+6.46\times 10^{-4}$ ($+$) & $+1.03\times 10^{-1}$ & $-9.99\times 10^{-5}$ & $0.00271$ & $-4.16\times 10^{-4}$ & $-5.09\times 10^{-6}$ & $1.02\times 10^{-19}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Duffy-coordinate $\varepsilon$-sweep for $\psi_\triangle$ at $t=0.400$ ($N_q=28$, max row-sum error $1.332 \times 10^{-15}$).}
-\label{tab:thm2}
-\small
-\begin{tabular}{cccc}
-\toprule
-Flow Time $\varepsilon$ & Alignment Loss $\mathcal{L}_t(h_\varepsilon)$ & $\Delta \mathcal{L}_t = \mathcal{L}_t(h_\varepsilon) - \mathcal{L}_t(\id)$ & $|\Delta \mathbb{E}\|h\|^2|$ \\
-\midrule
-0.00 ($\id$) & 0.6203970388 & $0$ & $0$ \\
-0.05 & 0.6203402434 & $-5.6795 \times 10^{-5}$ & $0.00 \times 10^{0}$ \\
-0.10 & 0.6202991311 & $-9.7908 \times 10^{-5}$ & $0.00 \times 10^{0}$ \\
-0.20 & 0.6202639646 & $-1.3307 \times 10^{-4}$ & $2.22 \times 10^{-16}$ \\
-0.30 & 0.6202914992 & $-1.0554 \times 10^{-4}$ & $1.55 \times 10^{-15}$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% ============================================================================
-\section{Full Proofs of Theorems~\ref{thm:koszul}, \ref{thm:fjm}, and Parts A.1--A.3}\label{app:thm34}\label{app:extensions}
-% ============================================================================
-
-\begin{proof}[Proof of Theorem~\ref{thm:koszul}]
-On connected open $U = \intdom(\Omega)$, for $z_t \in U$ and $\delta > 0$ small enough that $z_{t+1} = z_t + \delta(m(z_t) + R(z_t)a_t) \in U$ (no boundary projection), zero interior prediction residual gives $h(z_{t+1}, u_{t+1}) = h(z_t, u_t) + \delta(\hat{m}(h(z_t, u_t)) + B(h(z_t, u_t))a_t)$ a.s. By Assumption~\ref{assump:main}~(A2), $u_{t+1}$ is independent of $(z_t, u_t, a_t, z_{t+1})$ with support $\mathcal{U}$, while the right-hand side is $(z_t, u_t, a_t)$-measurable; continuity of $h$ gives $h(z, u) = \tilde{h}(z)$ on $U \times \mathcal{U}$. Expanding $\tilde{h}(z_{t+1})$ in $\delta \to 0^+$ and differentiating in $a$ at $0$ gives $J_{\tilde{h}}(z)R(z) = B(\tilde{h}(z))$, hence $J_{\tilde{h}}(z)^\top J_{\tilde{h}}(z) = I_d$. Defining $A_{ijk}(z) := \langle \partial_i \partial_j \tilde{h}(z), \partial_k \tilde{h}(z) \rangle$, metric differentiation yields $A_{ijk} = -A_{ikj}$ while Schwarz symmetry gives $A_{ijk} = A_{jik}$. Chaining six times ($A_{ijk} = -A_{ikj} = -A_{kij} = A_{kji} = A_{jki} = -A_{jik} = -A_{ijk}$) yields $A_{ijk} \equiv 0$, so $\partial_i\partial_j \tilde{h} \equiv 0$ in the orthonormal frame $\{\partial_k \tilde{h}\}$. Connectedness of $U$ forces $J_{\tilde{h}} \equiv Q \in O(d)$ and $\tilde{h}(z) = Qz + b$.
-\end{proof}
-
-\begin{proof}[Proof of Theorem~\ref{thm:fjm} (with $C^{1,1}$ Regularity and Part A.2 Nonzero Mean)]
-Under Assumption~\ref{assump:main}~(A1, A3), $h \in C^{1,1}(\bar{U}; \mathbb{R}^d) = W^{2,\infty}(U; \mathbb{R}^d)$ has Lipschitz Jacobian constant $L_J = \|\nabla^2 h\|_{L^\infty(U)} < \infty$ and bounded action support $\|a_t\|_2 \le A_{\max}$, so $\|v(z, a)\|_2 := \|m(z) + R(z)a\|_2 \le V_{\max} := \|m\|_\infty + \|R\|_\infty A_{\max}$. For every $z \in U_\delta := \{z \in U : \dist(z, \partial\Omega) > \delta V_{\max}\}$, the entire segment $[z, z + \delta v(z, a)] \subset U$, avoiding $\Pi_\Omega$. By the integral form of Taylor's theorem,
-\begin{equation}
-  \eta_\delta(z, a) = \int_0^1 \big(J_h(z + s\delta v(z, a)) - J_h(z)\big)\,v(z, a)\,ds \implies \|\eta_\delta(z, a)\|_2 \le \frac{1}{2} L_J \delta \|v(z, a)\|_2^2,
-\end{equation}
-so $E_{\mathrm{tay}} := \frac{1}{|U_\delta|} \int_{U_\delta} \mathbb{E}[\|\eta_\delta(z, a)\|_2^2 \mid z]\,dz \le \frac{1}{4} L_J^2 V_{\max}^4 \delta^2 = O(\delta^2)$.
-
-\emph{Part A.2 (Nonzero Conditional Mean):} Write $\mathbb{E}[a_t \mid z_t] = \mu_a(z_t)$ and $\tilde{a}_t := a_t - \mu_a(z_t)$ ($\mathbb{E}[\tilde{a}_t \mid z_t] = 0$, $\Cov(\tilde{a}_t \mid z_t) = \Cov(a_t \mid z_t) \succeq \sigma_{\min}^2 I_d$). Decompose $r_\delta(z, a) = \tilde{u}(z) + (J_h(z)R(z) - B(h(z)))\tilde{a} + \eta_\delta(z, a)$, where $\tilde{u}(z) := J_h(z)(m(z) + R(z)\mu_a(z)) - \hat{m}(h(z)) - B(h(z))\mu_a(z)$. Since $\mathbb{E}[(J_h R - B)\tilde{a} \mid z] = 0$, orthogonal decoupling holds verbatim:
-\begin{equation}
-  \mathbb{E}[\|r_\delta(z, a)\|_2^2 \mid z] \ge \frac{1}{2}\big(\|\tilde{u}(z)\|_2^2 + \sigma_{\min}^2 \|J_h(z)R(z) - B(h(z))\|_F^2\big) - \mathbb{E}[\|\eta_\delta(z, a)\|_2^2 \mid z].
-\end{equation}
-Averaging over $U_\delta$ yields $\varepsilon_{\mathrm{iso}}^2 \le \frac{2}{\sigma_{\min}^2}(\varepsilon_{\mathrm{pred}}^2 + E_{\mathrm{tay}})$. Since $C^{1,1}(\bar{U}) \subset W^{1,2}(U_\delta)$, orientation alignment ($S_0 = I_d$ or $\diag(-1, 1, \dots, 1)$), Friesecke--James--M\"uller geometric rigidity~\cite{friesecke2002theorem}, and Poincar\'e--Wirtinger on $U_\delta$ yield~\eqref{eq:fjm_bound}.
-\end{proof}
-
-\begin{proposition}[Part A.1: Metric-Pullback Generalization \& Curvature Obstruction]\label{prop:curvature}
-Replace $R(z) \in O(d)$ in~\eqref{eq:controlled_dyn} with a $C^2$ invertible matrix $G(z) \in GL(d, \mathbb{R})$ while keeping $B(h) \in O(d)$ and $h \in C^3(U \times \mathcal{U}; \mathbb{R}^d)$. Under (A1)--(A3) and zero interior residual as $\delta \to 0^+$:
-\begin{enumerate}
-  \item \textbf{(Pullback Metric)} $h(z, u) = \tilde{h}(z)$ and $J_{\tilde{h}}(z) G(z) = B(\tilde{h}(z)) \in O(d)$, forcing the Riemannian pullback metric
-  \begin{equation}
-    J_{\tilde{h}}(z)^\top J_{\tilde{h}}(z) = G(z)^{-\top} G(z)^{-1} = \big(G(z) G(z)^\top\big)^{-1} =: g_{\mathrm{ctrl}}(z).
-  \end{equation}
-  \item \textbf{(Curvature Obstruction)} Zero residual is achievable iff $(U, g_{\mathrm{ctrl}})$ is flat ($\Riem(g_{\mathrm{ctrl}}) \equiv 0$). When $U$ is simply connected and $\Riem(g_{\mathrm{ctrl}}) \equiv 0$, any local isometric flat chart $\psi : U \to \mathbb{R}^d$ ($J_\psi^\top J_\psi = g_{\mathrm{ctrl}}$) satisfies $(J_{\tilde{h}} J_\psi^{-1})^\top (J_{\tilde{h}} J_\psi^{-1}) = I_d$, so Koszul vanishing gives $J_{\tilde{h}} J_\psi^{-1} \equiv Q \in O(d)$ and $\tilde{h}(z) = Q\psi(z) + b$ globally on $U$.
-  \item \textbf{(Global Affine Euclideanization)} Every zero-residual encoder is globally affine ($\tilde{h}(z) = Mz + b$) on connected $U$ iff $g_{\mathrm{ctrl}}(z) \equiv g_0$ is constant (e.g., $G(z) = A R(z)$ with constant $A \in GL(d)$ and $R(z) \in O(d)$, yielding $M = Q A^{-1}$).
-\end{enumerate}
-\emph{Counterexample:} For $G(z) = (1 + \|z\|_2^2)^{-1} I_2$ on $U \subset \mathbb{R}^2$, $g_{\mathrm{ctrl}}(z) = (1+\|z\|_2^2)^2 I_2$ has Gaussian curvature $K(z) = -\Delta \log(1+\|z\|_2^2)/(1+\|z\|_2^2)^2 = -4/(1+\|z\|_2^2)^4 \neq 0$, obstructing any $B \in O(2)$ encoder.
-\end{proposition}
+\begin{lemma}\label{wall}
+For every $t>0$ and $x$ with $0=x_1<x_2<\cdots<x_n<1$,
+\[
+ C_t(x):=\partial_1 F_{t,2}(x)-\partial_2 F_{t,1}(x)<0 .
+\]
+All first spatial derivatives of $F_t$ are bounded uniformly over the cube and $t>0$ for fixed $V,n$.
+\end{lemma}
 
 \begin{proof}
-Part~(1) follows immediately from $J_{\tilde{h}}(z) G(z) = B(\tilde{h}(z)) \in O(d)$ via $(J_{\tilde{h}} G)^\top (J_{\tilde{h}} G) = I_d$. For (2), $J_{\tilde{h}}^\top J_{\tilde{h}} = g_{\mathrm{ctrl}}$ means $\tilde{h}$ is a local Riemannian isometry into flat Euclidean space $(\mathbb{R}^d, \delta_{ij})$, which preserves the Riemann curvature tensor, forcing $\Riem(g_{\mathrm{ctrl}}) \equiv 0$. Conversely, if $U$ is simply connected and $\Riem(g_{\mathrm{ctrl}}) \equiv 0$, the fundamental theorem of Riemannian geometry provides a flat isometric chart $\psi : U \to \mathbb{R}^d$ ($J_\psi^\top J_\psi = g_{\mathrm{ctrl}}$). Setting $M(z) := J_{\tilde{h}}(z) J_\psi(z)^{-1}$, we have $M(z)^\top M(z) = J_\psi(z)^{-\top} g_{\mathrm{ctrl}}(z) J_\psi(z)^{-1} = I_d$. Differentiating $\langle M e_j, M e_k \rangle = \delta_{jk}$ along $D\psi$-pulled-back coordinates (equivalently applying Koszul vanishing to the covariant derivative of $d\tilde{h} \circ d\psi^{-1}$, or directly using the Christoffel symbols $\Gamma(\psi^* \delta) = \Gamma(g_{\mathrm{ctrl}}) = \Gamma(\tilde{h}^* \delta)$) forces $D(J_{\tilde{h}} J_\psi^{-1}) \equiv 0$, hence $J_{\tilde{h}}(z) \equiv Q J_\psi(z)$ for constant $Q \in O(d)$ on connected $U$ without needing global injectivity of $\psi$, giving $\tilde{h}(z) = Q\psi(z) + b$. Part~(3) holds because $\nabla^2 \tilde{h} \equiv 0 \iff J_{\tilde{h}}$ is constant $\iff g_{\mathrm{ctrl}} = J_{\tilde{h}}^\top J_{\tilde{h}}$ is constant. For $g_{\mathrm{ctrl}} = e^{2\phi} I_2$ with $\phi(z) = \log(1+\|z\|_2^2)$, $\Delta \phi = 4/(1+\|z\|_2^2)^2$, so $K = -e^{-2\phi}\Delta\phi = -4/(1+\|z\|_2^2)^4 \neq 0$.
+The Neumann boundary condition in the first variable gives $\partial_1 F_{t,2}=0$ on $x_1=0$. For the other derivative, fix the initial positions except $x_2$. Let $M$ be the minimum at time $t$ of all labelled particles except particle 2. By independence,
+\[
+ F_{t,1}(x)=P_t f(x_2),\qquad
+ f(r)=\E\min(r,M)=\int_0^r \Pr(M>u)\dd u .
+\]
+Each reflected transition has a strictly positive interior density at positive time, including from an endpoint, by positivity of the Neumann heat kernel. Hence $f'(r)>0$ for $0<r<1$.
+
+We use the Neumann--Dirichlet derivative identity for interval diffusions \cite{bj}. With $Y$ the diffusion stopped at its first endpoint hit $\tau$, for Lipschitz $g$ and interior $r$ it reads
+\begin{equation}\label{kill}
+ (P_t g)'(r)=
+ \E_r\!\left[{\bf1}_{\{\tau>t\}}
+ \exp\!\left(-\int_0^t V''(Y_u)\dd u\right)g'(Y_t)\right].
+\end{equation}
+Indeed, differentiating the Neumann equation gives $w_t=Lw-V''w$ for $w=\partial_r P_tg$, with zero Dirichlet data and initial derivative $g'$. Feynman--Kac gives \eqref{kill} first for smooth data constant near the endpoints. Approximate $g'$ almost everywhere by uniformly bounded smooth functions supported in $(0,1)$ and integrate from $g(0)$. The primitives converge uniformly. Smoothness of the positive-time kernel and dominated convergence on the right give the formula. Since $\Pr_{x_2}(\tau>t)>0$, applying \eqref{kill} to $f$ proves strict positivity.
+
+For any rank, averaging over all but one particle gives a function $g$ valued in $[0,1]$ with Lipschitz constant at most one, since varying one input by $d$ moves each rank by at most $|d|$. For $t\le1$, \eqref{kill} bounds the derivative by $e^{\|V''\|_\infty}$. For $t>1$, use $P_tg=P_1(P_{t-1}g)$ and the bounded spatial derivative of the time-one kernel on the compact square.
 \end{proof}
 
-\begin{proposition}[Part A.3: Second-Order 2-Frame Velocity Lifting]\label{prop:lifting}
-Consider the bounded second-order system $(q_t, v_t) \in \Omega \times \mathbb{R}^d$ ($d_a = d < 2d$):
-\begin{equation}\label{eq:second_order_dyn}
-  v_{t+1} = v_t + \delta\big(f_0(q_t, v_t) + R(q_t)a_t\big) + O(\delta^2), \qquad q_{t+1} = q_t + \delta v_{t+1} + O(\delta^3),
-\end{equation}
-with position-only observations $x_t = g(q_t, u_t)$, shared encoder $h_t = h(q_t, u_t)$, lifted velocity $\hat{v}_t := (h_t - h_{t-1})/\delta$, and second-order residual $r_\delta^{(2)} := (h_{t+1} - 2h_t + h_{t-1})/\delta^2 - \hat{m}(h_t, \hat{v}_t) - B(h_t)a_t$ ($B \in O(d)$). Assume $h \in C^2$, mutual conditional independence of $(u_{t-1}, u_t, u_{t+1})$ given $(q_{t-1}, q_t, q_{t+1}, a_t)$, and full-rank $a_t$ around $0$. Then zero interior residual as $\delta \to 0^+$ implies: (1) $h(q, u) = \tilde{h}(q)$ eliminates $u$; (2) $\tilde{h}(q) = Qq + b$ ($Q \in O(d)$) on $U$; and (3) $\hat{v}_t = Q v_t + O(\delta)$.
-\end{proposition}
+\newpage
+\head{3\quad A perturbation that preserves the entire law}
+\begin{proof}[Proof of Theorem \ref{main}]
+The one-particle generator is $p^{-1}(p f')'$, symmetric under $p$ by integration by parts. Independent stationary copies are reversible, hence the joint law of $(Z_0,Z_t)$ is symmetric after sorting both endpoints. For a smooth vector field $v$ supported compactly in $D^\circ$ with $\nabla\cdot(\rho v)=0$, let $h_s$ be its flow. It fixes a neighborhood of the boundary. The Jacobian formula gives
+\[
+ \frac d{ds}\{\rho(h_s(x))\det Dh_s(x)\}
+ =(\nabla\cdot(\rho v))(h_s(x))\det Dh_s(x)=0 ,
+\]
+so $h_s$ preserves $\mu$ exactly. Both squared norms in the expanded loss are therefore constant in $s$. Differentiating the cross term and using symmetry gives
+\[
+ \left.\frac d{ds}\loss_\nu(h_s)\right|_0
+ =-4\int_D v\cdot\bar F\,\rho\dd x,\qquad
+ \bar F=\int F_t\dd\nu(t).
+\]
+Boundedness of the flow velocity justifies differentiation. By Lemma \ref{wall} and dominated convergence, $\bar F$ has continuous first derivatives up to the wall, with
+$\bar C=\partial_1\bar F_2-\partial_2\bar F_1=\int C_t\dd\nu(t)<0$
+at every point of the indicated open face. Thus some ball compactly contained in $D^\circ$ has $\bar C<0$ throughout.
 
-\begin{proof}
-Zero interior residual equates $h(q_{t+1}, u_{t+1})$ a.s.\ to a deterministic function of $(q_{t-1}, u_{t-1}, q_t, u_t, a_t)$. Conditional independence of $u_{t+1}$ from $(q_{t-1}, u_{t-1}, q_t, u_t, a_t, q_{t+1})$ eliminates $u$ from $h(q_{t+1}, u_{t+1})$ first, forcing $h(q, u) = \tilde{h}(q)$ on $U \times \mathcal{U}$. Expanding $\tilde{h}(q_{t\pm 1})$ around $q_t$ using $q_{t+1} - q_t = \delta v_t + \delta^2(f_0 + R(q_t)a_t) + O(\delta^3)$ and $q_t - q_{t-1} = \delta v_t + O(\delta^3)$ (by~\eqref{eq:second_order_dyn} at step $t-1$, ensuring the $O(\delta^3)/\delta^2 = O(\delta)$ remainder in~\eqref{eq:second_order_fd}) gives
-\begin{equation}\label{eq:second_order_fd}
-\begin{aligned}
-  \frac{\tilde{h}(q_{t+1}) - 2\tilde{h}(q_t) + \tilde{h}(q_{t-1})}{\delta^2}
-  &= J_{\tilde{h}}(q_t)\big(f_0(q_t, v_t) + R(q_t)a_t\big) \\
-  &\quad + \nabla^2\tilde{h}(q_t)[v_t, v_t] + O(\delta).
-\end{aligned}
-\end{equation}
-Because $\nabla^2\tilde{h}(q_t)[v_t, v_t]$ and $\hat{m}(\tilde{h}(q_t), \hat{v}_t)$ are independent of $a_t$, taking $\delta \to 0^+$ and differentiating in $a_t$ at $0$ gives $J_{\tilde{h}}(q_t) R(q_t) = B(\tilde{h}(q_t)) \in O(d)$. By Theorem~\ref{thm:koszul}, $\tilde{h}(q) = Qq + b$ ($Q \in O(d)$) on $U$, which kills $\nabla^2 \tilde{h} \equiv 0$ and yields $\hat{v}_t = \frac{Q(q_t - q_{t-1})}{\delta} = Q v_t + O(\delta)$.
+Choose a nonzero smooth $\psi\le0$ supported in that ball and put
+$v=\rho^{-1}(\partial_2\psi,-\partial_1\psi,0,\ldots,0)$. Mixed derivatives commute, so $\nabla\cdot(\rho v)=0$. Integration by parts now gives
+\[
+ \left.\frac d{ds}\loss_\nu(h_s)\right|_0
+ =-4\int_D\psi\,\bar C\dd x<0 .
+\]
+For $t\in[a,b]$, joint continuity of $C_t(x)$ in $(t,x)$ from heat kernel smoothing and compactness give a common negative upper bound for $C_t$ at a fixed point of the face and then on a common nearby interior ball. The same $\psi$ gives derivatives uniformly below zero. The second $s$-derivatives of the single-lag losses are uniformly bounded near zero, since $h_s$, its velocity and acceleration are bounded independently of $t$. Taylor's theorem gives the common $s_0$.
 \end{proof}
 
-% ============================================================================
-\section{Lean 4 Audit and Symbol Inventory (\texttt{0 sorry}, \texttt{0} Custom Axioms)}\label{app:lean}
-% ============================================================================
+\noindent\textbf{Scope.}
+Without sorting, each mean depends only on its own coordinate and the cross derivatives vanish. The argument concerns squared alignment with exact marginal matching. It does not cover a separately optimized predictor or establish failure for all reflecting domains.
 
-The Lean~4 package \texttt{ContactJEPA} (Lean~\texttt{v4.28.0}, Mathlib~\texttt{v4.28.0}, \texttt{autoImplicit = false}) compiles cleanly via \texttt{lake build} across 5 modules and 33 proved theorems with \textbf{0 errors, 0 \texttt{sorry}s, and 0 custom axioms} (only standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound} via \texttt{\#print axioms}). Crucially, our audit identified and removed an earlier unsound global axiom \texttt{neumann\_\allowbreak bc\_\allowbreak violation\_\allowbreak forces\_\allowbreak higher\_\allowbreak modes} in \texttt{NeumannWall.lean}, replacing it with an explicitly scoped Sturm--Liouville structure \texttt{Neumann\allowbreak Spectral\allowbreak Problem}. External to Lean remain: PDE existence of the discrete Neumann eigenbasis on $[-L, L]$, the Liouville measure-preserving flow and $k=2$ order-statistics integration by parts, probabilistic a.s.\ reduction in \texttt{nuisance\_invariance}, the $C^2 \implies \nabla^2 \tilde{h} = 0$ product-rule step in \texttt{KoszulRigidity.lean}, and quantitative FJM/Poincar\'e constants passed as hypotheses to \texttt{finite\_step\_fjm\_stability}. Table~\ref{tab:lean} inventories all modules.
-
-\begin{table}[t]
-\centering
-\caption{Complete Lean~4 audit inventory for \texttt{ContactJEPA} (\texttt{v4.28.0}): 5 modules, 33 theorems, 0 \texttt{sorry}s, 0 custom axioms.}
-\label{tab:lean}
-\scriptsize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{ll>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{6.0cm}}
-\toprule
-Module & Status & Key Lean Symbols & Mathematical Content \\
-\midrule
-\texttt{NeumannWall.lean} & 6 thms, 0 ax. & \texttt{Neumann\allowbreak Spectral\allowbreak Problem}, \texttt{linear\_\allowbreak coord\_\allowbreak violates\_\allowbreak neumann\_\allowbreak bc}, \texttt{truncated\_\allowbreak ou\_\allowbreak linear\_\allowbreak suboptimal} & Sound Sturm--Liouville spectral structure replacing prior global axiom; proves $\pi^2/4 < 3$, $3-\pi^2/4 > 0.53$, and strict suboptimality for $t>0$. \\
-\texttt{HelmholtzCurl.lean} & 12 thms, 0 ax. & \texttt{psiTri\_\allowbreak hasDerivAt\_\allowbreak z1/z2}, \texttt{vTri\_\allowbreak div\_\allowbreak free\_\allowbreak hasDerivAt}, \texttt{helmholtz\_\allowbreak curl\_\allowbreak strict\_\allowbreak descent\_\allowbreak nonzero}, \texttt{two\_\allowbreak mode\_\allowbreak dirichlet\_\allowbreak pos} & Formal \texttt{HasDerivAt} div-free \& boundary-vanishing proofs; signed-$\varepsilon$ descent for $I \neq 0$; strict positivity of $c_2(t) = \frac{\sqrt{2}}{\pi^2}e^{-\pi^2 t}(1-e^{-\pi^2 t})$ for all $t > 0$. \\
-\texttt{KoszulRigidity.lean} & 7 thms, 0 ax. & \texttt{koszul\_\allowbreak vanish}, \texttt{connected\_\allowbreak zero\_\allowbreak hessian\_\allowbreak affine}, \texttt{pullback\_\allowbreak metric\_\allowbreak general}, \texttt{constant\_\allowbreak metric\_\allowbreak affine\_\allowbreak pullback} & 6-step Koszul vanishing, Mathlib connectedness lift, and Part~A.1 general $G \in GL(d)$ pullback $J^\top J = G^{-\top}G^{-1}$ and constant-metric affine lift. \\
-\texttt{StabilityFJM.lean} & 4 thms, 0 ax. & \texttt{centered\_\allowbreak excitation\_\allowbreak decoupling}, \texttt{nonzero\_\allowbreak mean\_\allowbreak excitation\_\allowbreak decoupling}, \texttt{finite\_\allowbreak step\_\allowbreak fjm\_\allowbreak stability} & Centered and Part~A.2 nonzero-mean orthogonal decoupling plus full finite-$\delta$ FJM + Poincar\'e stability chain. \\
-\texttt{Extensions.lean} & 4 thms, 0 ax. & \texttt{second\_\allowbreak order\_\allowbreak affine\_\allowbreak lifting}, \texttt{skew\_\allowbreak cayley\_\allowbreak orthogonal\_\allowbreak of\_\allowbreak isUnit}, \texttt{stiefel\_\allowbreak pullback} & Part~A.3 2-frame velocity/acceleration equivariance; Part~B.1 Cayley orthogonality; Part~B.2 rectangular Stiefel $B^\top B = I \implies J^\top J = I$. \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-% ============================================================================
-\section{Extended Results, FJM Trace, and Hyperparameters}\label{app:exp}
-% ============================================================================
-
-\paragraph{Experimental Setup \& Hyperparameters.}
-All state-space neural encoders use a 4-layer \texttt{SiLU} MLP ($d_{\mathrm{in}} \to 128 \to 128 \to 128 \to d_{\mathrm{lat}}$), AdamW ($\mathrm{lr}=3\times 10^{-3}$, cosine schedule to $5\%$, weight decay $10^{-4}$, grad clip $5.0$, batch size $512$). Pixel experiments ($64\times 64$ RGB with random global tint, sinusoidal stripes, and moving distractor blob) use a 4-layer CoordConv + GroupNorm + Spatial-Softmax CNN ($800$ steps, batch size $128$, $\delta = 0.10$, $\mathrm{lr}=2\times 10^{-3}$). \texttt{LeWorldModel} uses an identical encoder, a 2-layer \texttt{SiLU} residual predictor $\hat{h}_{t+1} = h_t + p_\phi([h_t, a_t])$ (width 128), and $\lambda_{\mathrm{SIGReg}} = 0.5$. \texttt{AI-JEPA} uses Huber loss ($\tau = 1.0$, or $1.5$ in Push-Box / double-integrator), a 2-layer drift head, and $B(h)$ parameterized via $SO(2)$ angle, $SO(3)$ \texttt{matrix\_exp}/Cayley, or differentiable polar SVD retraction onto $\mathrm{St}(2, d_{\mathrm{lat}})$.
-
-\paragraph{Complete Tables, Latent Embeddings, \& FJM Stability Trace.}
-Table~\ref{tab:full_state} and Figure~\ref{fig:embeddings} present all 7 state-space methods (including \texttt{AI-JEPA (allo)} and \texttt{AI-JEPA (MSE)}) on Triangle and L-Room; Table~\ref{tab:fjm} and Figure~\ref{fig:fjm} report the Theorem~\ref{thm:fjm} empirical FJM trace ($\mathbb{E}\|J-Q\|_F^2/\varepsilon_{\mathrm{iso}}^2 \in [2.04, 2.79]$, map error dropping $30.3\times$); Table~\ref{tab:stiefel} reports Part~B.2 Stiefel ($d_{\mathrm{lat}} \in \{4, 8\}$); and Table~\ref{tab:second_pushbox} reports both the double-integrator on $\Omega_\triangle$ and damped inertial Push-Box on $\Omega_{\mathrm{L}}$ (Part~B.3).
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.95\linewidth]{figures/fig3_latent_embeddings.pdf}
-  \caption{\textbf{Learned Latent Embeddings Aligned via Orthogonal Procrustes.} Top: Contact Triangle $\Omega_\triangle$; Bottom: Non-Convex L-Room $\Omega_{\mathrm{L}}$. Passive \texttt{LeJEPA}, \texttt{Whiten}, and \texttt{LeWorldModel} distort aspect ratio or compress corners, whereas \texttt{AI-JEPA (ego)} recovers ground-truth geometry up to $O(2)$.}
-  \label{fig:embeddings}
-\end{figure}
-
-\begin{table}[t]
-\centering
-\caption{Full 3-seed state-space benchmark (\texttt{benchmark\_results.json}, 1200 steps, $\delta=0.06$, including \texttt{LeWM}, \texttt{no-orth B}, and \texttt{MSE}).}
-\label{tab:full_state}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
-\toprule
-Domain & Method & Lin $R^2$ & Scaled Orth $R^2$ & Unit Orth $R^2$ ($c=1$) & Cond.\ Num. & Nuis.\ Frac. & Wall/Int Jac. \\
-\midrule
-Triangle & LeJEPA (SIGReg)     & $0.9283 \pm 0.0009$ & $0.8875 \pm 0.0038$ & $0.5421 \pm 0.0138$ & $3.266 \pm 0.058$ & $0.0000$ & $0.677 \pm 0.002$ \\
-Triangle & Whiten JEPA         & $0.9214 \pm 0.0071$ & $0.8272 \pm 0.0081$ & $-0.5560 \pm 0.0480$ & $3.588 \pm 0.221$ & $0.0000$ & $0.976 \pm 0.043$ \\
-Triangle & LeWorldModel (ego)  & $0.8396 \pm 0.0094$ & $0.7767 \pm 0.0061$ & $-0.4995 \pm 0.0371$ & $1.430 \pm 0.010$ & $0.0000$ & $1.034 \pm 0.017$ \\
-Triangle & AI-JEPA (allo)      & $\mathbf{0.9998} \pm 0.0000$ & $\mathbf{0.9998} \pm 0.0000$ & $\mathbf{0.9998} \pm 0.0000$ & $\mathbf{1.059} \pm 0.002$ & $0.0000$ & $1.037 \pm 0.003$ \\
-Triangle & AI-JEPA (ego)       & $0.9994 \pm 0.0002$ & $0.9994 \pm 0.0002$ & $0.9994 \pm 0.0002$ & $1.061 \pm 0.002$ & $0.0000$ & $1.037 \pm 0.002$ \\
-Triangle & AI-JEPA (no-orth B) & $0.7753 \pm 0.0694$ & $0.7380 \pm 0.0351$ & $0.0010 \pm 0.0004$ & $7.260 \pm 1.282$ & $0.0134$ & $1.133 \pm 0.041$ \\
-Triangle & AI-JEPA (MSE)       & $0.9994 \pm 0.0001$ & $0.9994 \pm 0.0001$ & $0.9994 \pm 0.0001$ & $1.068 \pm 0.002$ & $0.0000$ & $1.039 \pm 0.002$ \\
-\midrule
-L-Room   & LeJEPA (SIGReg)     & $0.9520 \pm 0.0024$ & $0.9325 \pm 0.0029$ & $0.7740 \pm 0.0033$ & $2.188 \pm 0.075$ & $0.0000$ & $0.712 \pm 0.017$ \\
-L-Room   & Whiten JEPA         & $0.9688 \pm 0.0004$ & $0.9315 \pm 0.0022$ & $0.2613 \pm 0.0184$ & $1.959 \pm 0.016$ & $0.0000$ & $0.861 \pm 0.006$ \\
-L-Room   & LeWorldModel (ego)  & $0.9645 \pm 0.0011$ & $0.9346 \pm 0.0008$ & $0.4201 \pm 0.0036$ & $1.804 \pm 0.047$ & $0.0000$ & $1.019 \pm 0.006$ \\
-L-Room   & AI-JEPA (allo)      & $\mathbf{0.9999} \pm 0.0001$ & $\mathbf{0.9999} \pm 0.0001$ & $\mathbf{0.9998} \pm 0.0001$ & $\mathbf{1.044} \pm 0.008$ & $0.0000$ & $1.039 \pm 0.007$ \\
-L-Room   & AI-JEPA (ego)       & $0.9993 \pm 0.0004$ & $0.9992 \pm 0.0004$ & $0.9992 \pm 0.0004$ & $1.058 \pm 0.012$ & $0.0000$ & $1.040 \pm 0.003$ \\
-L-Room   & AI-JEPA (no-orth B) & $0.5581 \pm 0.0691$ & $0.5081 \pm 0.1114$ & $0.0005 \pm 0.0002$ & $4.784 \pm 1.825$ & $0.0251$ & $1.335 \pm 0.139$ \\
-L-Room   & AI-JEPA (MSE)       & $0.9988 \pm 0.0008$ & $0.9986 \pm 0.0009$ & $0.9986 \pm 0.0009$ & $1.066 \pm 0.011$ & $0.0000$ & $1.038 \pm 0.004$ \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Empirical verification of Theorem~\ref{thm:fjm} (FJM rigidity trace on Contact Triangle, \texttt{AI-JEPA (ego)}, seed 0).}
-\label{tab:fjm}
-\small
-\begin{tabular}{ccccc}
-\toprule
-Step & Local $\varepsilon_{\mathrm{iso}}^2$ & Global Gradient $\mathbb{E}\|J - Q\|_F^2$ & FJM Ratio & Map Error $\mathbb{E}\|h - Qz - b\|^2$ \\
-\midrule
-50   & 0.03078 & 0.08600 & 2.79 & 0.01031 \\
-150  & 0.02220 & 0.04891 & 2.20 & 0.00535 \\
-300  & 0.01246 & 0.03041 & 2.44 & 0.00274 \\
-600  & 0.00238 & 0.00574 & 2.42 & 0.00068 \\
-900  & 0.00170 & 0.00381 & 2.25 & 0.00051 \\
-1200 & 0.00152 & 0.00310 & 2.04 & 0.00034 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.88\linewidth]{figures/fig4_fjm_trace.pdf}
-  \caption{\textbf{Empirical FJM Stability Trace (Theorem~\ref{thm:fjm}).} Monotone decay of local isometry, global gradient, and global $L^2$ map errors with empirical FJM ratio tightly bounded in $[2.04, 2.79]$.}
-  \label{fig:fjm}
-\end{figure}
-
-\begin{table}[t]
-\centering
-\caption{Part B.2: Semi-orthogonal Stiefel $B(h) \in \mathrm{St}(2, d_{\mathrm{lat}})$ for $d_{\mathrm{lat}} \in \{4, 8\}$ (3 seeds, 1500 steps).}
-\label{tab:stiefel}
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
-\toprule
-Domain & Method & Lin $R^2$ & Scaled Orth $R^2$ & Unit Orth $R^2$ & Subspace Orth $R^2$ & Extra-Dim Frac. & Nuis.\ Frac. \\
-\midrule
-Triangle & LeWorldModel ($d=4$) & $0.9340 \pm 0.0325$ & $0.8284 \pm 0.0195$ & $-4.2050 \pm 0.0425$ & $-0.1833 \pm 0.0128$ & $0.5229$ & $0.0000$ \\
-Triangle & AI-JEPA Stiefel ($d=4$) & $\mathbf{0.9997} \pm 0.0000$ & $\mathbf{0.9994} \pm 0.0001$ & $\mathbf{0.9993} \pm 0.0001$ & $\mathbf{0.9994} \pm 0.0001$ & $\mathbf{0.0001}$ & $0.0000$ \\
-Triangle & AI-JEPA No-Orth ($d=4$) & $0.9671 \pm 0.0051$ & $0.8202 \pm 0.0455$ & $0.0068 \pm 0.0008$ & $0.0068 \pm 0.0008$ & $0.0050$ & $0.0010$ \\
-Triangle & LeWorldModel ($d=8$) & $0.9983 \pm 0.0008$ & $0.8354 \pm 0.0123$ & $-12.0455 \pm 0.5069$ & $-4.3530 \pm 0.6882$ & $0.4301$ & $0.0000$ \\
-Triangle & AI-JEPA Stiefel ($d=8$) & $\mathbf{0.9998} \pm 0.0000$ & $\mathbf{0.9995} \pm 0.0001$ & $\mathbf{0.9992} \pm 0.0002$ & $\mathbf{0.9995} \pm 0.0001$ & $\mathbf{0.0003}$ & $0.0000$ \\
-\midrule
-L-Room   & LeWorldModel ($d=4$) & $0.9342 \pm 0.0124$ & $0.8770 \pm 0.0109$ & $-2.5615 \pm 0.0424$ & $0.4176 \pm 0.0028$ & $0.5334$ & $0.0000$ \\
-L-Room   & AI-JEPA Stiefel ($d=4$) & $\mathbf{0.9995} \pm 0.0001$ & $\mathbf{0.9992} \pm 0.0001$ & $\mathbf{0.9989} \pm 0.0003$ & $\mathbf{0.9991} \pm 0.0001$ & $\mathbf{0.0003}$ & $0.0000$ \\
-L-Room   & AI-JEPA No-Orth ($d=4$) & $0.9317 \pm 0.0100$ & $0.6925 \pm 0.1207$ & $0.0052 \pm 0.0016$ & $0.0052 \pm 0.0016$ & $0.0051$ & $0.0012$ \\
-L-Room   & LeWorldModel ($d=8$) & $0.9968 \pm 0.0003$ & $0.9079 \pm 0.0044$ & $-7.9764 \pm 0.1327$ & $-1.0527 \pm 0.2039$ & $0.5558$ & $0.0000$ \\
-L-Room   & AI-JEPA Stiefel ($d=8$) & $\mathbf{0.9997} \pm 0.0000$ & $\mathbf{0.9992} \pm 0.0002$ & $\mathbf{0.9988} \pm 0.0002$ & $\mathbf{0.9991} \pm 0.0001$ & $\mathbf{0.0003}$ & $0.0000$ \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{Second-order 2-frame velocity lifting (Part A.3 \& B.3) on $\Omega_\triangle$ Double-Integrator (\texttt{second\_order.json}) and $\Omega_{\mathrm{L}}$ Push-Box (\texttt{extensions\_results.json}, 3 seeds, 1500 steps, $\delta=0.08$). (On $\Omega_\triangle$, \texttt{AI-JEPA (1-frame)} velocity uses 2-frame finite differences $(h_t-h_{t-1})/\delta$; on Push-Box, single-frame $h_t$, both showing $\delta$-scale mismatch in \texttt{Pos Orth}~$R^2$.)}
-\label{tab:second_pushbox}
-\scriptsize
-\setlength{\tabcolsep}{2.6pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{llcccccc}
-\toprule
-Task & Method & Pos Lin $R^2$ & Pos ScOrth $R^2$ & Pos Orth $R^2$ & Vel Lin $R^2$ & Vel ScOrth $R^2$ & Vel Orth $R^2$ \\
-\midrule
-$\Omega_\triangle$ 2nd-Order & LeJEPA (2-frame) & $0.9682 \pm 0.0022$ & $0.8984 \pm 0.0042$ & $-1.6651 \pm 0.0192$ & $0.0028 \pm 0.0010$ & $0.0022 \pm 0.0006$ & $-4.3179 \pm 0.1384$ \\
-$\Omega_\triangle$ 2nd-Order & LeWM (2-frame)   & $0.9561 \pm 0.0081$ & $0.8737 \pm 0.0182$ & $-2.1739 \pm 0.6179$ & $0.0281 \pm 0.0193$ & $0.0111 \pm 0.0075$ & $-4.4368 \pm 0.2558$ \\
-$\Omega_\triangle$ 2nd-Order & AI-JEPA (1-frame)& $\mathbf{0.9964} \pm 0.0004$ & $\mathbf{0.9955} \pm 0.0010$ & $0.5824 \pm 0.0112$ & $\mathbf{0.9744} \pm 0.0025$ & $\mathbf{0.9728} \pm 0.0035$ & $0.5834 \pm 0.0109$ \\
-$\Omega_\triangle$ 2nd-Order & AI-JEPA (2-frame)& $0.9882 \pm 0.0023$ & $0.9777 \pm 0.0056$ & $\mathbf{0.9076} \pm 0.0124$ & $0.9375 \pm 0.0038$ & $0.9245 \pm 0.0073$ & $\mathbf{0.8344} \pm 0.0128$ \\
-\midrule
-$\Omega_{\mathrm{L}}$ Push-Box & LeJEPA (2-frame) & $0.9663 \pm 0.0059$ & $0.9237 \pm 0.0007$ & $-0.6314 \pm 0.0427$ & $0.0057 \pm 0.0021$ & $0.0039 \pm 0.0016$ & $-4.1447 \pm 0.1116$ \\
-$\Omega_{\mathrm{L}}$ Push-Box & LeWM (2-frame)   & $0.9496 \pm 0.0028$ & $0.9132 \pm 0.0082$ & $-1.0280 \pm 0.0593$ & $0.0147 \pm 0.0047$ & $0.0112 \pm 0.0032$ & $-4.2691 \pm 0.1260$ \\
-$\Omega_{\mathrm{L}}$ Push-Box & AI-JEPA (1-frame)& $\mathbf{0.9955} \pm 0.0012$ & $\mathbf{0.9945} \pm 0.0006$ & $0.5660 \pm 0.0022$ & $0.0040 \pm 0.0006$ & $0.0024 \pm 0.0011$ & $-0.0972 \pm 0.0062$ \\
-$\Omega_{\mathrm{L}}$ Push-Box & AI-JEPA (2-frame)& $0.9903 \pm 0.0028$ & $0.9827 \pm 0.0059$ & $\mathbf{0.8841} \pm 0.0235$ & $\mathbf{0.9432} \pm 0.0141$ & $\mathbf{0.9410} \pm 0.0143$ & $\mathbf{0.8554} \pm 0.0225$ \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
+\begingroup\small
+\begin{thebibliography}{4}\setlength{\itemsep}{1pt}
+\bibitem{klindt} D. Klindt, Y. LeCun and R. Balestriero. When does LeJEPA learn a world model? \href{https://arxiv.org/abs/2605.26379}{arXiv:2605.26379}, 2026.
+\bibitem{nicollier} L. Nicollier, E. Meinhardt-Llopis, M. Pic, P. Mus\'e and G. Facciolo. Beyond Gaussian worlds: Latent geometry matters for JEPAs. \href{https://arxiv.org/abs/2609.21656}{arXiv:2609.21656}, 2026.
+\bibitem{file} L. Lizana and T. Ambj\"ornsson. Diffusion of finite-sized hard-core interacting particles in a one-dimensional box: Tagged particle dynamics. \href{https://doi.org/10.1103/PhysRevE.80.051103}{Phys. Rev. E 80, 051103}, 2009.
+\bibitem{bj} M. Bonnefont and A. Joulin. Intertwining relations for one-dimensional diffusions and application to functional inequalities. \href{https://arxiv.org/abs/1304.3595}{arXiv:1304.3595}, 2013.
+\end{thebibliography}
+\endgroup
 \end{document}

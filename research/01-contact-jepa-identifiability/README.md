@@ -33,12 +33,14 @@ lake exe cache get
 lake build
 ```
 
-### Reproduce Theorems 1 & 2 Numerically
+### Reproduce Experiments & Figures
 
 ```bash
 cd experiments
 pip install -r requirements.txt
-python verify_theorems.py
+python verify_theorems.py                           # Theorems 1 & 2 (FEM + Duffy quadrature)
+python train_aijepa.py --seeds 0 1 2 --ablations    # Theorems 3 & 4 (PyTorch benchmark + FJM trace)
+python make_figures.py                              # Generates paper/figures/fig1..fig4.pdf
 ```
 
 ### Compile the Manuscript

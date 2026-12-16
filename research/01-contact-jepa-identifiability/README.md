@@ -2,7 +2,7 @@
 
 [![Lean 4 Proof Check](https://github.com/nur0078/thisandthat/actions/workflows/lean-ci.yml/badge.svg)](https://github.com/nur0078/thisandthat/actions/workflows/lean-ci.yml)
 
-Four-theorem study of Joint-Embedding Predictive Architectures (JEPAs) on bounded physical contact domains, with Lean 4 (`v4.28.0`, `0` `sorry`) formalization and numerical verification.
+Four-theorem study of Joint-Embedding Predictive Architectures (JEPAs) on bounded physical contact domains, with Lean 4 (`v4.28.0`, `0` `sorry`, `1` named Sturm–Liouville axiom) formalization, numerical verification, and compiled publication manuscript (`paper/main.pdf`).
 
 ## Main Results
 
@@ -18,8 +18,8 @@ Four-theorem study of Joint-Embedding Predictive Architectures (JEPAs) on bounde
 | [REPORT.md](REPORT.md) | Full technical report with proof summaries, Lean 4 inventory, and tables |
 | [STATUS.md](STATUS.md) | Review ledger, axiom inventory, and remaining milestones |
 | [lean/](lean/) | Lean 4 (`v4.28.0`) + Mathlib (`v4.28.0`) formalization (`ContactJEPA`) |
-| [experiments/](experiments/) | Deterministic PDE & quadrature verification (`verify_theorems.py`) |
-| [paper/main.tex](paper/main.tex) | LaTeX manuscript |
+| [experiments/](experiments/) | Numerical & neural verification (`verify_theorems.py`, `train_aijepa.py`, `make_figures.py`, and `results/`) |
+| [paper/](paper/) | Publication manuscript ([main.tex](paper/main.tex), compiled [main.pdf](paper/main.pdf), and [figures/](paper/figures/) `fig1..fig4.{pdf,png}`) |
 
 ## Quickstart
 
@@ -38,9 +38,9 @@ lake build
 ```bash
 cd experiments
 pip install -r requirements.txt
-python verify_theorems.py                           # Theorems 1 & 2 (FEM + Duffy quadrature)
-python train_aijepa.py --seeds 0 1 2 --ablations    # Theorems 3 & 4 (PyTorch benchmark + FJM trace)
-python make_figures.py                              # Generates paper/figures/fig1..fig4.pdf
+python verify_theorems.py                                       # Theorems 1 & 2 (FEM + Duffy quadrature)
+python train_aijepa.py --seeds 0 1 2 --steps 1200 --ablations  # Theorems 3 & 4 (PyTorch benchmark + FJM trace)
+python make_figures.py                                          # Generates paper/figures/fig1..fig4.{pdf,png}
 ```
 
 ### Compile the Manuscript

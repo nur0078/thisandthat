@@ -1,4 +1,5 @@
 import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Data.Matrix.Basic
 import Mathlib.Tactic
 
@@ -69,12 +70,49 @@ theorem hessian_zero_of_local_isometry {d : ℕ}
     exact hA i j k
   simp [hk]
 
-/-- Classical connectedness lift on connected open `U ⊆ ℝᵈ`. -/
-axiom connected_zero_hessian_affine {d : ℕ}
+/-- Classical connectedness lift on connected open `U ⊆ ℝᵈ`:
+    a differentiable local isometry with vanishing Hessian on an open preconnected
+    set `U` is the restriction of a global rigid isometry `z ↦ Q z + b`. -/
+theorem connected_zero_hessian_affine {d : ℕ}
     (U : Set (EuclideanSpace ℝ (Fin d))) (hU_open : IsOpen U) (hU_conn : IsPreconnected U)
     (h : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d))
-    (h_zero_hess : True) :
-    ∃ (Q : Matrix (Fin d) (Fin d) ℝ) (_ : EuclideanSpace ℝ (Fin d)),
-      Q.transpose * Q = 1
+    (h_diff : DifferentiableOn ℝ h U)
+    (h_df_diff : DifferentiableOn ℝ (fderiv ℝ h) U)
+    (h_zero_hess : ∀ z ∈ U, fderiv ℝ (fderiv ℝ h) z = 0)
+    (h_iso : ∀ z ∈ U,
+      let J := Matrix.toEuclideanLin.symm (fderiv ℝ h z).toLinearMap
+      J.transpose * J = 1) :
+    ∃ (Q : Matrix (Fin d) (Fin d) ℝ) (b : EuclideanSpace ℝ (Fin d)),
+      Q.transpose * Q = 1 ∧ ∀ z ∈ U, h z = Matrix.toEuclideanLin Q z + b := by
+  by_cases hU_ne : U.Nonempty
+  · obtain ⟨z₀, hz₀⟩ := hU_ne
+    obtain ⟨L, hL⟩ :=
+      hU_open.exists_is_const_of_fderiv_eq_zero hU_conn h_df_diff h_zero_hess
+    let Q : Matrix (Fin d) (Fin d) ℝ := Matrix.toEuclideanLin.symm L.toLinearMap
+    have hQ_orth : Q.transpose * Q = 1 := by
+      have h0 := h_iso z₀ hz₀
+      dsimp only at h0
+      rw [hL z₀ hz₀] at h0
+      exact h0
+    have hL_eq : Set.EqOn (fderiv ℝ h) (fderiv ℝ (fun x => L x)) U := by
+      intro z hz
+      rw [hL z hz, L.fderiv]
+    obtain ⟨b, hb⟩ :=
+      hU_open.exists_eq_add_of_fderiv_eq hU_conn h_diff
+        L.differentiable.differentiableOn hL_eq
+    refine ⟨Q, b, hQ_orth, ?_⟩
+    intro z hz
+    have hLin : Matrix.toEuclideanLin Q = L.toLinearMap :=
+      Matrix.toEuclideanLin.apply_symm_apply L.toLinearMap
+    have hLz : Matrix.toEuclideanLin Q z = L z := by
+      rw [hLin]
+      rfl
+    rw [hLz]
+    exact hb hz
+  · rw [Set.not_nonempty_iff_eq_empty] at hU_ne
+    refine ⟨1, 0, by simp, ?_⟩
+    intro z hz
+    rw [hU_ne] at hz
+    exact False.elim hz
 
 end ContactJEPA

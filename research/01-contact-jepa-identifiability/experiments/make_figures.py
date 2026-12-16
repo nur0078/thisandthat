@@ -73,12 +73,12 @@ def make_fig1_neumann_wall(out_dir: Path) -> None:
     var_z, _, _, _, _ = solve_neumann_ou(L, N=N, V_type="ou")
     z_tilde = xs / np.sqrt(var_z)
 
-    # Sweep L
+    # Sweep L (matching verify_theorems.py N=400)
     Ls = np.linspace(0.5, 3.0, 16)
     gaps = []
     slopes = []
     for width in Ls:
-        _, _, _, gap, slope_ratio = solve_neumann_ou(float(width), N=300, V_type="ou")
+        _, _, _, gap, slope_ratio = solve_neumann_ou(float(width), N=400, V_type="ou")
         gaps.append(gap)
         slopes.append(slope_ratio)
 
@@ -86,13 +86,15 @@ def make_fig1_neumann_wall(out_dir: Path) -> None:
 
     ax = axes[0]
     ax.plot(xs, z_tilde, "--", color="#555555", lw=1.8, label=r"Linear $\tilde{z}$ ($\tilde{z}'(\pm L) \neq 0$)")
-    ax.plot(xs, phi1, color="#1f77b4", lw=2.2, label=r"Optimal passive $\phi_1(z)$ ($\phi_1'(\pm L) = 0$)")
+    ax.plot(xs, phi1, color="#1f77b4", lw=2.2, label=r"Optimal $\phi_1$ ($\phi_1'(\pm L) = 0$)")
     ax.axvline(-1.0, color="#d62728", ls=":", lw=1.2, alpha=0.8)
     ax.axvline(1.0, color="#d62728", ls=":", lw=1.2, alpha=0.8)
+    ax.set_xlim(-1.12, 1.12)
+    ax.set_ylim(-2.10, 2.45)
     ax.set_xlabel(r"Physical coordinate $z \in [-1, 1]$")
     ax.set_ylabel("Whitened representation")
     ax.set_title("Neumann Boundary Collapse (Truncated OU)")
-    ax.legend(frameon=False, loc="upper left")
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.06, 0.99), fontsize=8.0, handlelength=1.8)
 
     ax = axes[1]
     color1 = "#1f77b4"
@@ -140,7 +142,7 @@ def make_fig2_helmholtz_curl(out_dir: Path) -> None:
         vy[mask],
         speed[mask],
         cmap="viridis",
-        scale=12.0,
+        scale=1.8,
         width=0.006,
     )
     ax.set_aspect("equal")

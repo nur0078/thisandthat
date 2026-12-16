@@ -5,7 +5,7 @@
 **Project:** `01-contact-jepa-identifiability`  
 **Repository:** `nur0078/thisandthat` (`research/01-contact-jepa-identifiability/`)  
 **Target Venues:** NeurIPS 2027 / ICML 2027 (Main Track -- Theory & Embodied World Models)  
-**Formal Verification:** Lean 4 (`v4.28.0`) + Mathlib (`v4.28.0`) -- All 4 modules verified (`0` `sorry`)  
+**Formal Verification:** Lean 4 (`v4.28.0`) + Mathlib (`v4.28.0`) -- All 4 modules verified (`0` `sorry`, `1` explicit classical axiom)  
 **Date:** December 2026
 
 ---
@@ -61,10 +61,12 @@ $$\mathcal{L}_t(h) := \mathbb{E}\!\left[\|h(Z_t) - h(Z_0)\|_2^2\right] = 2\,\mat
 
 **Proof Summary.** On bounded $[-L, L]$, $-\mathcal{D}_p$ with homogeneous Neumann boundary conditions is self-adjoint in $L^2(p)$ with compact resolvent and discrete spectrum $0 = \lambda_0 < \lambda_1 \le \lambda_2 \le \cdots$. By Rayleigh--Ritz, every minimizer of $\mathcal{E}_p(u)$ over centered unit-variance $H^1$ functions satisfies the natural Neumann condition $u'(\pm L) = 0$. Since $\tilde{z}'(\pm L) = 1/\sqrt{\operatorname{Var}_p(z)} \neq 0$, $\tilde{z}$ cannot lie in the $\lambda_1$-eigenspace and must carry strictly positive spectral mass $\sum_{m \ge 2} c_m^2 > 0$ on higher modes $\lambda_m > \lambda_1$. Spectral expansion immediately yields both $\mathcal{E}_p(\tilde{z}) > \lambda_1$ and $\mathcal{L}_t(\phi_1) < \mathcal{L}_t(\tilde{z})$ for all $t > 0$.
 
-**Exact Numerical Verification (P1 Finite Elements, $N = 400$):**
+**Exact Numerical Verification (Analytical & P1 Finite Elements, $N = 400$):**
 
-- For 1D Reflected Brownian Motion on $[-1, 1]$: $\mathcal{E}_p(\tilde{z}) = 3.000000$ vs. $\lambda_1 = \pi^2/4 = 2.467401$ (strict gap $0.532599$).
-- For Truncated-Gaussian Reflected OU ($V(z) = z^2/2$) on $[-L, L]$:
+- For 1D Reflected Brownian Motion on $[-1, 1]$:
+  - **Analytical:** $\mathcal{E}_p(\tilde{z}) = 3.000000$ vs. $\lambda_1 = \pi^2/4 = 2.467401$ (exact strict gap $3 - \pi^2/4 = 0.532599$).
+  - **P1 FEM ($N = 400$):** $\operatorname{Var}(z) = 0.33333$, $1/\operatorname{Var}(z) = 3.000000$, $\lambda_1 = 2.467414$, strict gap $= 0.532586$, wall/mid slope $= 0.00393$.
+- For Truncated-Gaussian Reflected OU ($V(z) = z^2/2$) on $[-L, L]$ (P1 FEM, $N = 400$):
 
 | Width $L$ | $\operatorname{Var}(z)$ | Linear $1/\operatorname{Var}(z)$ | Optimal $\lambda_1$ | Strict Energy Gap | Wall / Center Slope |
 | :-------- | :---------------------- | :------------------------------- | :------------------ | :---------------- | :------------------ |
@@ -94,15 +96,15 @@ $$\psi(z_1, z_2) = (z_1 + z_2)(z_1 + 1)^2(1 - z_2)^2(z_2 - z_1)^2$$
 satisfies $\operatorname{div}(\nabla^\perp \psi) \equiv 0$ and vanishes on all three walls ($z_1 = -1$, $z_2 = 1$, $z_1 = z_2$), while yielding strictly positive curl integral for $t > 0$.
 
 **Exact Numerical Verification (Duffy-Coordinate Quadrature $N_q = 28$, $t = 0.4$, RK4 Flow):**
-Transition matrix max row-sum error: $4.44 \times 10^{-16}$.
+Transition matrix max row-sum error: $1.332 \times 10^{-15}$ (`1.332e-15`).
 
 | Flow Time $\varepsilon$ | Alignment Loss $\mathcal{L}_t(h_\varepsilon)$ | $\Delta \mathcal{L}_t = \mathcal{L}_t(h_\varepsilon) - \mathcal{L}_t(\mathrm{id})$ | $\lvert \Delta \mathbb{E}\|h\|^2 \rvert$ (Measure Preservation) |
 | :---------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
 | 0.00 ($\mathrm{id}$)    | 0.6203970388                                  | $0$                                                                                | $0$                                                             |
-| 0.05                    | 0.6203402434                                  | $-5.6795 \times 10^{-5}$                                                           | $1.11 \times 10^{-16}$                                          |
+| 0.05                    | 0.6203402434                                  | $-5.6795 \times 10^{-5}$                                                           | $0.00 \times 10^{0}$                                            |
 | 0.10                    | 0.6202991311                                  | $-9.7908 \times 10^{-5}$                                                           | $0.00 \times 10^{0}$                                            |
-| 0.20                    | 0.6202639646                                  | $-1.3307 \times 10^{-4}$                                                           | $1.11 \times 10^{-16}$                                          |
-| 0.30                    | 0.6202914992                                  | $-1.0554 \times 10^{-4}$                                                           | $1.44 \times 10^{-15}$                                          |
+| 0.20                    | 0.6202639646                                  | $-1.3307 \times 10^{-4}$                                                           | $2.22 \times 10^{-16}$                                          |
+| 0.30                    | 0.6202914992                                  | $-1.0554 \times 10^{-4}$                                                           | $1.55 \times 10^{-15}$                                          |
 
 ---
 
@@ -141,21 +143,22 @@ $$\frac{1}{|U_\delta|} \int_{U_\delta} \|h(z) - (Qz + b)\|_2^2\,dz \;\le\; \frac
 
 ## 5. Formal Verification in Lean 4
 
-The companion Lean 4 package `ContactJEPA` (pinned to Lean `v4.28.0` and Mathlib `v4.28.0` with `autoImplicit = false`) compiles cleanly via `lake build` with **zero errors and zero `sorry`s**, and is automatically verified on push by GitHub Actions (`.github/workflows/lean-ci.yml`).
+The companion Lean 4 package `ContactJEPA` (pinned to Lean `v4.28.0` and Mathlib `v4.28.0` with `autoImplicit = false` and `relaxedAutoImplicit = false`) compiles cleanly via `lake build` with **zero errors, zero `sorry`s, and a single explicit classical axiom**, and is automatically verified on push by GitHub Actions (`.github/workflows/lean-ci.yml`).
 
 ### Verified Modules
 
 1. `ContactJEPA/NeumannWall.lean` -- Proves `rbm_1d_strict_energy_gap` ($\pi^2/4 < 3$), `rbm_1d_gap_gt_half`, `neumann_boundary_wall_gap`, and `truncated_ou_linear_suboptimal`.
-2. `ContactJEPA/HelmholtzCurl.lean` -- Proves `vTri_div_free` ($\nabla \cdot v = 0$), exact boundary vanishing on all three walls (`vTri_zero_left_wall`, `vTri_zero_right_wall`, `vTri_zero_contact_wall`), and `helmholtz_curl_strict_descent`.
-3. `ContactJEPA/KoszulRigidity.lean` -- Proves `nuisance_invariance`, `pullback_metric_isometry`, `koszul_vanish`, and `hessian_zero_of_local_isometry`.
-4. `ContactJEPA/StabilityFJM.lean` -- Proves `centered_excitation_decoupling`, `action_error_le_total_pred_error`, and `finite_step_fjm_stability`.
+2. `ContactJEPA/HelmholtzCurl.lean` -- Proves `vTri_div_free` ($\nabla \cdot v = 0$), exact boundary vanishing on all three walls (`vTri_zero_left_wall`, `vTri_zero_right_wall`, `vTri_zero_contact_wall`), and `helmholtz_curl_strict_descent` (`0` axioms).
+3. `ContactJEPA/KoszulRigidity.lean` -- Proves `nuisance_invariance`, `pullback_metric_isometry`, `koszul_vanish`, `hessian_zero_of_local_isometry`, and the connectedness lift `connected_zero_hessian_affine` (discharged in Mathlib `v4.28.0` via `IsOpen.exists_is_const_of_fderiv_eq_zero`, `IsOpen.exists_eq_add_of_fderiv_eq`, `ContinuousLinearMap.fderiv`, and `Matrix.toEuclideanLin`; `0` axioms).
+4. `ContactJEPA/StabilityFJM.lean` -- Proves `centered_excitation_decoupling`, `action_error_le_total_pred_error`, and `finite_step_fjm_stability` (`0` axioms).
 
 ### Explicit Axiom Inventory
 
-Following the transparency convention of `klindtlab/lejepa-identifiability`, two classical PDE/topology background results not yet formalized in Mathlib `v4.28.0` are isolated as named axioms:
+Following the transparency convention of `klindtlab/lejepa-identifiability`, only **one** classical Sturm--Liouville boundary-condition result not yet formalized in Mathlib `v4.28.0` remains as a named axiom:
 
-- `neumann_bc_violation_forces_higher_modes` (`NeumannWall.lean`)
-- `connected_zero_hessian_affine` (`KoszulRigidity.lean`)
+- `neumann_bc_violation_forces_higher_modes` (`NeumannWall.lean`) -- Sturm--Liouville natural Neumann boundary condition consequence on bounded `[-L, L]`.
+
+_(Previously isolated placeholder `connected_zero_hessian_affine` in `KoszulRigidity.lean` is now fully discharged as a proved theorem.)_
 
 ---
 
@@ -163,36 +166,41 @@ Following the transparency convention of `klindtlab/lejepa-identifiability`, two
 
 ### 6.1 Multi-Seed Nonlinear Neural Benchmark (Theorem 3)
 
-Evaluated across 3 seeds on the 2-Particle Contact Triangle $\Omega_{\triangle}$ and the Non-Convex L-Shaped Obstacle Room $[-1, 1]^2 \setminus (0, 1]^2$. States are nonlinearly warped via a radial swirl plus sinusoidal/quadratic shear and orthogonally mixed with 2D i.i.d. Gaussian nuisance into 4D observations.
+Evaluated across 3 seeds (`0, 1, 2`, `1200` training steps, batch size `512`, $\delta = 0.06$, learning rate `0.003`; outputs saved in `experiments/results/benchmark_results.json`) on the 2-Particle Contact Triangle $\Omega_{\triangle}$ and the Non-Convex L-Shaped Obstacle Room $[-1, 1]^2 \setminus (0, 1]^2$, including the ablations `aijepa_no_orth` (removing $B(h) \in O(d)$) and `aijepa_mse` (replacing Huber loss with MSE). States are nonlinearly warped via a radial swirl plus sinusoidal/quadratic shear and orthogonally mixed with 2D i.i.d. Gaussian nuisance into 4D observations.
 
-| Domain   | Method          | Lin $R^2$           | Exact Orth $R^2$ ($c=1$) | Cond. Num.        | Nuisance Frac.      | Wall/Int Jac.     |
-| :------- | :-------------- | :------------------ | :----------------------- | :---------------- | :------------------ | :---------------- |
-| Triangle | LeJEPA (SIGReg) | $0.8696 \pm 0.0021$ | $0.0216 \pm 0.0236$      | $1.748 \pm 0.028$ | $0.0048 \pm 0.0006$ | $0.996 \pm 0.043$ |
-| Triangle | Whiten JEPA     | $0.9166 \pm 0.0009$ | $-0.4906 \pm 0.0175$     | $1.676 \pm 0.018$ | $0.0027 \pm 0.0006$ | $0.821 \pm 0.036$ |
-| Triangle | AI-JEPA (allo)  | $0.9530 \pm 0.0020$ | $0.9312 \pm 0.0041$      | $1.101 \pm 0.027$ | $0.0002 \pm 0.0000$ | $0.922 \pm 0.036$ |
-| Triangle | AI-JEPA (ego)   | $0.9545 \pm 0.0014$ | $0.9321 \pm 0.0022$      | $1.102 \pm 0.041$ | $0.0002 \pm 0.0000$ | $0.931 \pm 0.029$ |
-| L-Room   | LeJEPA (SIGReg) | $0.8952 \pm 0.0030$ | $0.4767 \pm 0.0324$      | $1.629 \pm 0.063$ | $0.0040 \pm 0.0008$ | $0.822 \pm 0.040$ |
-| L-Room   | Whiten JEPA     | $0.9170 \pm 0.0017$ | $0.1359 \pm 0.0284$      | $1.438 \pm 0.013$ | $0.0020 \pm 0.0003$ | $0.944 \pm 0.089$ |
-| L-Room   | AI-JEPA (allo)  | $0.9468 \pm 0.0016$ | $0.9019 \pm 0.0043$      | $1.233 \pm 0.067$ | $0.0002 \pm 0.0000$ | $0.921 \pm 0.045$ |
-| L-Room   | AI-JEPA (ego)   | $0.9429 \pm 0.0050$ | $0.8897 \pm 0.0193$      | $1.250 \pm 0.026$ | $0.0002 \pm 0.0001$ | $0.928 \pm 0.056$ |
+| Domain   | Method                 | Lin $R^2$           | Exact Orth $R^2$ ($c=1$) | Cond. Num.        | Nuisance Frac.      | Wall/Int Jac.     |
+| :------- | :--------------------- | :------------------ | :----------------------- | :---------------- | :------------------ | :---------------- |
+| Triangle | LeJEPA (SIGReg)        | $0.9283 \pm 0.0009$ | $0.5421 \pm 0.0138$      | $3.266 \pm 0.058$ | $0.0000 \pm 0.0000$ | $0.677 \pm 0.002$ |
+| Triangle | Whiten JEPA            | $0.9214 \pm 0.0071$ | $-0.5560 \pm 0.0480$     | $3.588 \pm 0.221$ | $0.0000 \pm 0.0000$ | $0.976 \pm 0.043$ |
+| Triangle | AI-JEPA (allo)         | $0.9998 \pm 0.0000$ | $0.9998 \pm 0.0000$      | $1.059 \pm 0.002$ | $0.0000 \pm 0.0000$ | $1.037 \pm 0.003$ |
+| Triangle | AI-JEPA (ego)          | $0.9994 \pm 0.0002$ | $0.9994 \pm 0.0002$      | $1.061 \pm 0.002$ | $0.0000 \pm 0.0000$ | $1.037 \pm 0.002$ |
+| Triangle | AI-JEPA (no orth abl.) | $0.7753 \pm 0.0694$ | $0.0010 \pm 0.0004$      | $7.260 \pm 1.282$ | $0.0134 \pm 0.0088$ | $1.133 \pm 0.041$ |
+| Triangle | AI-JEPA (MSE abl.)     | $0.9994 \pm 0.0001$ | $0.9994 \pm 0.0001$      | $1.068 \pm 0.002$ | $0.0000 \pm 0.0000$ | $1.039 \pm 0.002$ |
+| L-Room   | LeJEPA (SIGReg)        | $0.9520 \pm 0.0024$ | $0.7740 \pm 0.0033$      | $2.188 \pm 0.075$ | $0.0000 \pm 0.0000$ | $0.712 \pm 0.017$ |
+| L-Room   | Whiten JEPA            | $0.9688 \pm 0.0004$ | $0.2613 \pm 0.0184$      | $1.959 \pm 0.016$ | $0.0000 \pm 0.0000$ | $0.861 \pm 0.006$ |
+| L-Room   | AI-JEPA (allo)         | $0.9999 \pm 0.0001$ | $0.9998 \pm 0.0001$      | $1.044 \pm 0.008$ | $0.0000 \pm 0.0000$ | $1.039 \pm 0.007$ |
+| L-Room   | AI-JEPA (ego)          | $0.9993 \pm 0.0004$ | $0.9992 \pm 0.0004$      | $1.058 \pm 0.012$ | $0.0000 \pm 0.0000$ | $1.040 \pm 0.003$ |
+| L-Room   | AI-JEPA (no orth abl.) | $0.5581 \pm 0.0692$ | $0.0005 \pm 0.0002$      | $4.784 \pm 1.825$ | $0.0251 \pm 0.0064$ | $1.335 \pm 0.139$ |
+| L-Room   | AI-JEPA (MSE abl.)     | $0.9988 \pm 0.0008$ | $0.9986 \pm 0.0009$      | $1.066 \pm 0.011$ | $0.0000 \pm 0.0000$ | $1.038 \pm 0.004$ |
 
 ### 6.2 Empirical FJM Rigidity Trace (Theorem 4)
 
-Tracked on the Contact Triangle (AI-JEPA egocentric, seed 0). The empirical FJM ratio $\mathbb{E}\|J - Q\|_F^2 / \varepsilon_{\mathrm{iso}}^2$ remains tightly bounded in $[1.01, 1.46]$ as global $L^2$ error decays by $17.6\times$:
+Tracked on the Contact Triangle (AI-JEPA egocentric, seed 0) over steps `50` to `1200`. The empirical FJM ratio $\mathbb{E}\|J - Q\|_F^2 / \varepsilon_{\mathrm{iso}}^2$ remains tightly bounded in $[2.04, 2.79]$ as global $L^2$ map error drops from `0.01031` to `0.00034` ($30.3\times$ reduction):
 
 | Training Step | Local Isometry Error $\varepsilon_{\mathrm{iso}}^2$ | Global Gradient Error $\mathbb{E}\|J - Q\|_F^2$ | Empirical FJM Ratio | Global Map Error $\mathbb{E}\|h - Qz - b\|^2$ |
 | :------------ | :-------------------------------------------------- | :---------------------------------------------- | :------------------ | :-------------------------------------------- |
-| 50            | 1.39082                                             | 1.39867                                         | 1.01                | 0.20822                                       |
-| 150           | 0.95571                                             | 0.99066                                         | 1.04                | 0.10258                                       |
-| 300           | 0.47478                                             | 0.48609                                         | 1.02                | 0.02918                                       |
-| 600           | 0.24510                                             | 0.34217                                         | 1.40                | 0.01273                                       |
-| 900           | 0.22010                                             | 0.32205                                         | 1.46                | 0.01186                                       |
+| 50            | 0.03078                                             | 0.08600                                         | 2.79                | 0.01031                                       |
+| 150           | 0.02220                                             | 0.04891                                         | 2.20                | 0.00535                                       |
+| 300           | 0.01246                                             | 0.03041                                         | 2.44                | 0.00274                                       |
+| 600           | 0.00238                                             | 0.00574                                         | 2.42                | 0.00068                                       |
+| 900           | 0.00170                                             | 0.00381                                         | 2.25                | 0.00051                                       |
+| 1200          | 0.00152                                             | 0.00310                                         | 2.04                | 0.00034                                       |
 
 ---
 
-## 7. Limitations & Remaining Roadmap to Submission
+## 7. Artifacts & Future Extensions
 
-1. **Reproducible Neural Training Script (`experiments/train_aijepa.py`):** Commit the PyTorch script that reproduces Tables 6.1 and 6.2 and exports publication-grade PDF figures into `paper/figures/`.
-2. **Pixel-Space Visual Control Benchmarks:** Scale AI-JEPA to raw-pixel Push-T, OGBench-Cube, and dynamic-obstacle L-Room benchmarks (comparing against LeWorldModel, AnisoWM, DSReg, EP-IDM, and TI-JEPA on Procrustes $R^2$, nuisance rejection, and closed-loop MPC planning).
-3. **Underactuated Second-Order Mechanics $(q, \dot{q})$:** Extend Theorem 3 to systems where actions enter acceleration rather than position by combining 2-frame velocity lifting with two-step controllability.
-4. **Optional Lean 4 Polish:** Discharge `connected_zero_hessian_affine` directly in Mathlib using `IsPreconnected.constant_of_fderiv_eq_zero` to reduce the axiom footprint to a single Sturm--Liouville axiom.
+All core artifacts for the present study are complete and verified: the compiled manuscript (`paper/main.pdf` from `paper/main.tex`), all four publication figures (`paper/figures/fig1_neumann_wall.pdf` through `paper/figures/fig4_fjm_trace.pdf`, generated by `experiments/make_figures.py`), reproducible neural benchmark and ablation scripts (`experiments/train_aijepa.py` and `experiments/verify_theorems.py`), and the Lean 4 formalization (`lean/ContactJEPA/` with `0` `sorry`s and `1` named axiom). Remaining directions are future extensions beyond this paper:
+
+1. **Pixel-Space Visual Control Benchmarks:** Scale AI-JEPA to raw-pixel 3D/2D benchmarks such as Push-T, OGBench-Cube, and dynamic-obstacle L-Room environments (comparing against LeWorldModel, AnisoWM, DSReg, EP-IDM, and TI-JEPA on Procrustes $R^2$, nuisance rejection, and closed-loop MPC planning).
+2. **Underactuated Second-Order Mechanics $(q, \dot{q})$:** Extend Theorem 3 to systems where actions enter acceleration rather than position by combining 2-frame velocity lifting with two-step controllability.

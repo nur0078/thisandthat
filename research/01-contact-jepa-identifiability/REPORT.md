@@ -12,8 +12,6 @@
 
 ## Executive Summary
 
-Joint-Embedding Predictive Architectures (JEPAs) learn latent world models without pixel reconstruction by pairing temporal alignment with a distributional anti-collapse regularizer. Recent identifiability theory established that Gaussian-regularized JEPAs (LeJEPA / SIGReg) linearly recover latent coordinates up to rotation if and only if the world is Gaussian under stationary Ornstein--Uhlenbeck (OU) transitions (Klindt, LeCun, & Balestriero, 2026), while follow-up work extended linear recovery to smooth, boundaryless Riemannian manifolds such as spheres and Clifford tori (Nicollier et al., 2026).
-
 This technical report documents our four-theorem investigation of a foundational physical regime left open by all prior theory: **bounded physical contact domains** (walls, joint limits, obstacles, and non-penetration constraints).
 
 1. **Theorem 1 (The Neumann Boundary Wall):** Under whitened passive alignment on a bounded reflecting domain $[-L, L]$, linear coordinates are strictly suboptimal even when the interior density is an exact truncated Gaussian, and optimal encoders collapse spatial sensitivity to zero at contact walls.
@@ -99,12 +97,12 @@ satisfies $\operatorname{div}(\nabla^\perp \psi) \equiv 0$ and vanishes on all t
 Transition matrix max row-sum error: $4.44 \times 10^{-16}$.
 
 | Flow Time $\varepsilon$ | Alignment Loss $\mathcal{L}_t(h_\varepsilon)$ | $\Delta \mathcal{L}_t = \mathcal{L}_t(h_\varepsilon) - \mathcal{L}_t(\mathrm{id})$ | $\lvert \Delta \mathbb{E}\|h\|^2 \rvert$ (Measure Preservation) |
-| :---------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
-| 0.00 ($\mathrm{id}$)    | 0.6203970388                                  | $0$                                                                                | $0$                    |
-| 0.05                    | 0.6203402434                                  | $-5.6795 \times 10^{-5}$                                                           | $1.11 \times 10^{-16}$ |
-| 0.10                    | 0.6202991311                                  | $-9.7908 \times 10^{-5}$                                                           | $0.00 \times 10^{0}$   |
-| 0.20                    | 0.6202639646                                  | $-1.3307 \times 10^{-4}$                                                           | $1.11 \times 10^{-16}$ |
-| 0.30                    | 0.6202914992                                  | $-1.0554 \times 10^{-4}$                                                           | $1.44 \times 10^{-15}$ |
+| :---------------------- | :-------------------------------------------- | :--------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| 0.00 ($\mathrm{id}$)    | 0.6203970388                                  | $0$                                                                                | $0$                                                             |
+| 0.05                    | 0.6203402434                                  | $-5.6795 \times 10^{-5}$                                                           | $1.11 \times 10^{-16}$                                          |
+| 0.10                    | 0.6202991311                                  | $-9.7908 \times 10^{-5}$                                                           | $0.00 \times 10^{0}$                                            |
+| 0.20                    | 0.6202639646                                  | $-1.3307 \times 10^{-4}$                                                           | $1.11 \times 10^{-16}$                                          |
+| 0.30                    | 0.6202914992                                  | $-1.0554 \times 10^{-4}$                                                           | $1.44 \times 10^{-15}$                                          |
 
 ---
 

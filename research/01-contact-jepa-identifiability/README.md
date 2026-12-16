@@ -12,7 +12,6 @@ Four-theorem study of Joint-Embedding Predictive Architectures (JEPAs) on bounde
 ### Verify Lean 4 Proofs Locally
 
     cd lean
-    lake update
     lake exe cache get
     lake build
 
@@ -28,4 +27,4 @@ Four-theorem study of Joint-Embedding Predictive Architectures (JEPAs) on bounde
     pdflatex main.tex
     pdflatex main.tex
 
-See [STATUS.md](STATUS.md) for the full review ledger and remaining milestones.
+See [REPORT.md](REPORT.md) for the full technical report and [STATUS.md](STATUS.md) for the review ledger and remaining milestones.

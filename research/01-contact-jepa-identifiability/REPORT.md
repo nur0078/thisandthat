@@ -23,7 +23,16 @@ The identity has a strictly negative directional derivative along a smooth flow 
 
 ## Which perturbation works?
 
-For each lag distribution the proof gives a perturbation that improves the averaged objective. For any $0<a\le b<\infty$, compactness gives a single perturbation improving every lag in $[a,b]$. The theorem leaves open whether one fixed distortion works simultaneously for all positive lags.
+For each lag distribution the proof gives a perturbation that improves the averaged objective. For any $0<a\le b<\infty$, compactness gives a single perturbation improving every lag in $[a,b]$. Corollary 1 rules out improvement at all positive lags by any fixed smooth equilibrium-preserving diffeomorphism of the closed chamber, smooth up to its walls. Each non-rigid map loses for every sufficiently small positive lag, with a threshold depending on the map. Rigid maps tie. The corollary leaves nonsmooth maps open.
+
+Sorting gives Lipschitz observables on the cube. The product Neumann form yields
+
+$$
+\lim_{t\downarrow0}\frac{\mathcal L_{\delta_t}(h)-\mathcal L_{\delta_t}(\mathrm{id})}{2t}
+=\int_D\|Dh\|_F^2\,d\mu-n .
+$$
+
+Preservation of the law makes the mean log absolute Jacobian determinant zero. The right side therefore integrates the sum of $\sigma^2-1-2\log\sigma$ over singular values. Equality requires orthogonal derivatives everywhere. Applying segment length bounds to both the map and its inverse gives distance preservation.
 
 The argument concerns the population loss. It makes no prediction about neural network optimization, planning performance or objectives with a learned predictor.
 
@@ -33,7 +42,7 @@ The argument concerns the population loss. It makes no prediction about neural n
 
 ![Wall derivative for 2, 3, 5 and 10 ordered particles](evaluation/wall-check.png)
 
-The signed wall derivative was negative in 40 configurations. For the 20 cases without drift, the maximum difference from the independent spectral reference decreased approximately fourfold on each grid doubling. Separately, one smooth two-particle flow beat the identity at all five tested lags. Its small gains do not establish a practically large effect.
+The signed wall derivative was negative in 40 configurations. For the 20 cases without drift, the maximum difference from the independent spectral reference decreased approximately fourfold on each grid doubling. Separately, one smooth two-particle flow beat the identity at the five moderate lags from 0.01 to 0.2. At lag $10^{-5}$ the same map had 30.98 ppm higher loss on the finest midpoint grid, consistent with a numerically estimated limiting excess of 42.88 ppm. These diagnostics do not locate a crossover. Its small gains do not establish a practically large effect.
 
 ![Comparison of training objectives on particles and weather](evaluation/benchmarks.png)
 

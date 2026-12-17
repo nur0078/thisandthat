@@ -26,4 +26,4 @@ The source includes the bibliography. Keep the adjacent `evaluation/` directory 
 
 ## Earlier work
 
-The [previous manuscript and supporting files](https://github.com/nur0078/thisandthat/tree/e666527a2506477940eddc3ad3618cc7f415eb5d/research/01-contact-jepa-identifiability/) contain the two-particle spectral calculation, action-conditioned models and planning experiments. The [Lean modules](lean/), [experiments](experiments/) and [figures](paper/figures/) in this directory retain the earlier study’s numbering. The current paper has one theorem and one lemma.
+The [previous manuscript and supporting files](https://github.com/nur0078/thisandthat/tree/e666527a2506477940eddc3ad3618cc7f415eb5d/research/01-contact-jepa-identifiability/) contain the two-particle spectral calculation, action-conditioned models and planning experiments. The [Lean modules](lean/), [experiments](experiments/) and [figures](paper/figures/) in this directory retain the earlier study’s numbering. The current paper has one theorem, one lemma and one corollary. Corollary 1 shows why a fixed non-rigid smooth equilibrium-preserving diffeomorphism must lose to identity at sufficiently short lags.

@@ -28,6 +28,20 @@ The code integrates trajectories by RK4, extends each sorted observable symmetri
 
 Across 51 flow times and five lags, the largest absolute change in loss on refinement was below 1e-12. The two configurations use 64/88 Gauss nodes per axis, 32/44 cosine modes per axis and 32/64 RK4 steps. The output includes RMS displacement and maximum raw moment drift through total degree four. These are diagnostics. Exact preservation follows from the continuous flow argument.
 
+### Short-lag check at s = 0.001
+
+[short_lag.py](short_lag.py) reports **excess**, the negative of the plotted gain. Positive values mean the flow loses. For the [limit](short_limit.csv), complex-step differentiation of the RK4 map gives both Jacobian columns. Integrating the squared Frobenius norm minus two over the triangle with Lebesgue measure gives the relative excess because the density and identity energy are both two. All three Gauss orders (48, 72, 96 per axis) gave 42.88 ppm to two decimals.
+
+For [finite lags](short_lag.csv), the orthonormal midpoint DCT-II divided by grid width approximates the cosine coefficients on the unit square. For identity coefficient $c$ and displacement coefficient $d$, sum $2(1-e^{-t\lambda})d(2c+d)$ over components and modes, with $\lambda=\pi^2(i^2+j^2)$. This computes the loss difference directly. Divide by the analogous sum using $c^2$ for identity and multiply by a million.
+
+| Grid per axis | RK4 steps | Excess at 1e-5 (ppm) | Largest discrepancy from 88-node sweep across five moderate lags (ppm, rounded up) |
+|---:|---:|---:|---:|
+| 384 | 8 | 30.06 | 0.109 |
+| 768 | 16 | 30.79 | 0.028 |
+| 1536 | 32 | 30.98 | 0.007 |
+
+Every moderate-lag excess was negative. Joint refinement checks stability without certifying a crossover or an error bound.
+
 ## 2. More particles and nonuniform density
 
 ![Sign and magnitude of the wall curl](wall-check.png)
@@ -85,6 +99,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 export OPENBLAS_NUM_THREADS=1
 python physics.py
+python short_lag.py
 python drift.py
 python learn.py
 python learn.py --block 512

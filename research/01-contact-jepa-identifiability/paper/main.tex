@@ -5,6 +5,7 @@
 \definecolor{ink}{HTML}{135957}
 \usepackage[colorlinks=true,allcolors=ink]{hyperref}
 \newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
 \newtheorem{lemma}{Lemma}
 \newcommand{\id}{\mathrm{id}}
 \newcommand{\E}{\mathbb E}
@@ -26,7 +27,7 @@ ordered particles under exact distribution matching\par}
 Independent Researcher \enspace$\cdot$\enspace \href{mailto:anurodhp7@gmail.com}{anurodhp7@gmail.com}
 \end{center}
 \begin{abstract}
-For ordered particles on a reflecting interval, the physical coordinates are not stationary for squared temporal alignment, even when the representation must match the full equilibrium law. An arbitrarily small, smooth, invertible distortion strictly lowers the loss. We prove this for two or more particles, any common smooth potential, and any probability mixture of positive time lags. The proof compares two derivatives at a wall. Reflection forces one to vanish, while the expected minimum remains strictly sensitive to the starting position of a second particle.
+For ordered particles on a reflecting interval, the physical coordinates are not stationary for squared temporal alignment, even when the representation must match the full equilibrium law. An arbitrarily small, smooth, invertible distortion strictly lowers the loss. We prove this for two or more particles, any common smooth potential, and any probability mixture of positive time lags. The proof compares two derivatives at a wall. Reflection forces one to vanish, while the expected minimum remains strictly sensitive to the starting position of a second particle. Conversely, every fixed non-rigid smooth law-preserving diffeomorphism increases the loss at all sufficiently short positive lags.
 \end{abstract}
 
 \head{1\quad Model and result}
@@ -129,18 +130,55 @@ Without sorting, each mean depends only on its own coordinate and the cross deri
 \end{thebibliography}
 \endgroup
 \newpage
+\head{4\quad Why the lower lag bound matters}
+\noindent
+Write $\loss_t=\loss_{\delta_t}$. Theorem~\ref{main} lets us choose a distortion after specifying a lag interval. Fixing the distortion first changes the conclusion.
+
+\begin{corollary}\label{short}
+Let $h:D\to D$ be a $\mu$-preserving diffeomorphism of the closed chamber, smooth up to the walls. Unless $h$ is the restriction of a Euclidean rigid motion, there exists $t_h>0$ such that $\loss_t(h)>\loss_t(\id)$ for every $0<t<t_h$. Rigid motions tie at every lag.
+\end{corollary}
+
+\begin{proof}
+Put $\pi=p^{\otimes n}$ for the product law, $Q_t=P_t^{\otimes n}$ and $u_k=h_k\circ S$ on the cube. Stationarity of the labelled process gives
+\[
+ \frac{\loss_t(h)}{2t}=\sum_{k=1}^n
+ \left\langle u_k,\frac{I-Q_t}{t}u_k\right\rangle_{L^2(\pi)} .
+\]
+Write $Q_t=e^{-tA}$ with $A=-\sum_i L_i$. This nonnegative self-adjoint operator has quadratic form $\int|\nabla u|^2\dd\pi$ on $H^1(I^n)$. Indeed, integration by parts gives the one-dimensional Neumann form, and summing over coordinates gives the product form. Smooth tensor sums are dense in $H^1$ by smooth approximation and polynomial approximation with first derivatives. The weight is bounded above and away from zero.
+
+Sorting is continuous and piecewise a permutation, hence Lipschitz by subdivision of segments. Each $u_k$ is therefore Lipschitz and belongs to the form domain, even if its normal derivative jumps across a collision plane. In the spectral measure of $A$ for $u_k$, the multiplier $(1-e^{-t\lambda})/t$ increases to $\lambda$ as $t\downarrow0$. Monotone convergence gives the form energy. Off the tie planes, $D(h\circ S)$ differs from $Dh(Sx)$ by a column permutation. Since $S_\#\pi=\mu$,
+\[
+ \lim_{t\downarrow0}\frac{\loss_t(h)}{2t}
+ =\int_D\|Dh\|_F^2\dd\mu,\qquad
+ \lim_{t\downarrow0}\frac{\loss_t(\id)}{2t}=n .
+\]
+
+Change of variables gives $\log|\det Dh|=\log\rho-\log\rho\circ h$ almost everywhere. Its integral vanishes by invariance, since $\log\rho$ is bounded. For the singular values $\sigma_i$ of $Dh$ this yields
+\[
+ \int_D\|Dh\|_F^2\dd\mu-n
+ =\int_D\sum_i(\sigma_i^2-1-2\log\sigma_i)\dd\mu\ge0 .
+\]
+Each summand vanishes only at one. Equality forces $Dh$ orthogonal almost everywhere and hence everywhere by continuity and full support. The inverse then also has orthogonal derivative. Integrating along segments in convex $D$ makes both maps nonexpansive, so $h$ preserves distances. The images of $n+1$ affinely independent points determine a rigid motion by equality of Gram matrices, and distances to these images determine every other image uniquely. Thus for non-rigid $h$ the limiting difference is strictly positive, giving the asserted threshold. Rigid motions preserve the integrand of the loss pointwise.
+\end{proof}
+\noindent
+This argument gives no common threshold over maps and makes no claim for nonsmooth competitors.
+
+
+\newpage
 \head{A\quad Numerical checks of the theorem}
 \noindent
 For two reflected Brownian particles we used the velocity $(\partial_y\psi,-\partial_x\psi)$ with $\psi=-1000e^{-24x}[x(1-y)(y-x)]^2$. This smooth field fixes the walls. It need not vanish in a neighborhood of them, unlike the field in the proof. We chose this example after exploring several flows. We integrated it by fourth-order Runge--Kutta and evaluated the loss by expanding the sorted observables in the Neumann cosine basis on the square.
 
 \begin{center}
-\includegraphics[width=\linewidth]{../evaluation/geometry.png}
+\includegraphics[width=.87\linewidth]{../evaluation/geometry.png}
 \end{center}
 \noindent
-At flow time $s=0.001$ the relative loss reduction was only 2.21 to 10.21 parts per million. Increasing quadrature nodes, modes and integration steps from $(64,32,32)$ to $(88,44,64)$ changed absolute losses by less than $10^{-12}$ over the sweep. This checks numerical stability, without certifying the integration error.
+At flow time $s=0.001$ the relative loss reduction was only 2.21 to 10.21 parts per million. Increasing quadrature nodes, modes and integration steps from $(64,32,32)$ to $(88,44,64)$ changed absolute losses by less than $10^{-12}$ over the sweep.
+
+For the same map, complex-step differentiation of the flow and Gaussian quadrature gave a limiting relative excess $(\int_D\|Dh\|_F^2\dd\mu)/2-1$ of $42.88$ parts per million. At $t=10^{-5}$ the relative excess $\loss_t(h)/\loss_t(\id)-1$ was $30.06$, $30.79$ and $30.98$ parts per million on midpoint cosine grids of $384$, $768$ and $1536$ points per axis. All three grids gave lower loss for the flow at the five plotted lags. These checks certify neither numerical error nor a crossover lag.
 
 \begin{center}
-\includegraphics[width=\linewidth]{../evaluation/wall-check.png}
+\includegraphics[width=.87\linewidth]{../evaluation/wall-check.png}
 \end{center}
 \noindent
 For the wall test, we used independent one-dimensional transition matrices to compute the expected minimum and differenced it in the second starting position. With zero drift the maximum discrepancy from a separate spectral calculation fell from $5.69\times10^{-5}$ (120 intervals, rounded up) to $3.56\times10^{-6}$ (480 intervals, rounded up).

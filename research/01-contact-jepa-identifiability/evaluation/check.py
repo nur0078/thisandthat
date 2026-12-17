@@ -26,4 +26,21 @@ for n in [120,240,480]:
     assert len(approx)==20 and set(approx.index)==set(w.index)
     errors.append(abs(w-approx).max())
 assert errors[0]>errors[1]>errors[2] and errors[2]<4e-6
+
+limit = pd.read_csv('short_limit.csv')
+assert list(limit.nodes) == [48, 72, 96]
+assert np.allclose(limit.excess_ppm, 42.88, atol=.005, rtol=0)
+short = pd.read_csv('short_lag.csv')
+assert np.allclose(short.excess_ppm, 1e6*short.excess/short.identity)
+ppm = short.pivot(index='lag', columns='grid', values='excess_ppm')
+assert list(ppm.columns) == [384, 768, 1536]
+assert list(ppm.index) == [1e-5, *a.loc[0.].index]
+small = ppm.loc[1e-5].to_numpy()
+assert (small > 0).all() and abs(small[2]-small[1]) < abs(small[1]-small[0])
+moderate = ppm.drop(1e-5)
+assert (moderate < 0).all().all()
+reference = 1e6*(a.loc[.001, 88]/a.loc[0., 88]-1)
+errors = moderate.sub(reference, axis=0).abs().max()
+print('Maximum moderate-lag discrepancies (ppm)', errors.to_list())
+assert errors[384] > errors[768] > errors[1536] and errors[1536] < .007
 print('Passed gradient, data, assignment, control, sign and refinement checks.')
